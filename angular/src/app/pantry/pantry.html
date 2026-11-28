@@ -290,6 +290,19 @@
             }
           </div>
 
+          <div class="mb-3">
+            <label class="form-label" for="pantry-add-note">
+              {{ '::Pantry:Note' | abpLocalization }}
+            </label>
+            <textarea
+              id="pantry-add-note"
+              class="form-control"
+              rows="3"
+              maxlength="250"
+              formControlName="nota"
+            ></textarea>
+          </div>
+
           <footer class="edit-panel-footer">
             <button class="btn btn-outline-secondary"
                     type="button"

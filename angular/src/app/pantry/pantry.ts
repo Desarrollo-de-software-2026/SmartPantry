@@ -86,6 +86,7 @@ export class Pantry {
       cantidad: [null as number | null, [Validators.min(0)]],
       unidad: ['', [Validators.maxLength(20)]],
       fechaVencimiento: ['', [validCalendarDate]],
+      nota: ['', [Validators.maxLength(250)]],
     },
     { validators: quantityUnitPairValidator },
   );
@@ -128,6 +129,7 @@ export class Pantry {
       cantidad: null,
       unidad: '',
       fechaVencimiento: '',
+      nota: '',
     });
     this.addOpen.set(true);
     this.loadingSavedProducts.set(true);
@@ -170,6 +172,7 @@ export class Pantry {
       cantidad: value.cantidad,
       unidad: value.cantidad === null ? null : value.unidad?.trim() || null,
       fechaVencimiento: value.fechaVencimiento || null,
+      nota: value.nota?.trim() || null,
     }).subscribe({
       next: () => {
         this.adding.set(false);
