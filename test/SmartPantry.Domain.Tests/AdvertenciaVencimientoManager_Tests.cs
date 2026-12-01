@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 using SmartPantry.Despensa;
+using SmartPantry.Productos;
 using Volo.Abp.Domain.Repositories;
 using Volo.Abp.Uow;
 using Xunit;
@@ -151,9 +152,10 @@ public class AdvertenciaVencimientoManager_Tests : SmartPantryDomainTestBase<Sma
     private async Task<Guid> GuardarItemAsync(DateTime? fecha, bool consumido = false)
     {
         var itemId = Guid.NewGuid();
+        var productId = Guid.NewGuid();
         var item = new ItemDespensa(
             itemId,
-            Guid.NewGuid(),
+            productId,
             new Cantidad(1, "Unidades"),
             fecha.HasValue ? new FechaVencimiento(fecha.Value) : null,
             new Nota("Prueba TP08"));
@@ -166,6 +168,8 @@ public class AdvertenciaVencimientoManager_Tests : SmartPantryDomainTestBase<Sma
 
         await InUnitOfWorkAsync(async services =>
         {
+            await services.GetRequiredService<IRepository<Producto, Guid>>()
+                .InsertAsync(new Producto(productId, "Producto de prueba", null, null, null));
             await services.GetRequiredService<IRepository<Despensa, Guid>>()
                 .InsertAsync(despensa);
         });

@@ -43,7 +43,7 @@
       class="pantry-results pantry-desktop d-none d-md-block"
       [attr.aria-label]="'::Pantry:Title' | abpLocalization"
     >
-      <ngx-datatable class="bootstrap pantry-table"
+      <ngx-datatable class="bootstrap pantry-table" columnMode="flex"
                      [rows]="itemsResource.value().items"
                      [count]="itemsResource.value().totalCount"
                      [list]="list"
