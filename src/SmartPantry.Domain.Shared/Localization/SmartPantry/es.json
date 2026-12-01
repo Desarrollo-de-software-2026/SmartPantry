@@ -134,15 +134,15 @@
     "Menu:CatalogLookup": "Buscar producto",
     "Menu:ProfilePhoto": "Foto de perfil",
     "ProfilePhoto:Title": "Foto de perfil",
-    "ProfilePhoto:Help": "Elegí una imagen PNG, JPEG o WebP de hasta 1 MB. La imagen se guarda de forma privada en tu cuenta.",
+    "ProfilePhoto:Help": "Elegí una imagen PNG, JPEG o WebP de hasta 5 MB. La imagen se guarda de forma privada en tu cuenta.",
     "ProfilePhoto:Preview": "Vista previa de tu foto de perfil",
     "ProfilePhoto:Save": "Guardar foto",
     "ProfilePhoto:Remove": "Quitar foto",
-    "ProfilePhoto:Invalid": "El archivo debe ser PNG, JPEG o WebP y no superar 1 MB.",
+    "ProfilePhoto:Invalid": "El archivo debe ser PNG, JPEG o WebP y no superar 5 MB.",
     "ProfilePhoto:Saved": "La foto de perfil se guardó.",
     "ProfilePhoto:Removed": "La foto de perfil se quitó.",
     "ProfilePhoto:Error": "No se pudo actualizar la foto. Intentá de nuevo.",
-    "SmartPantry:InvalidProfilePicture": "La imagen debe ser PNG, JPEG o WebP válida y no superar 1 MB.",
+    "SmartPantry:InvalidProfilePicture": "La imagen debe ser PNG, JPEG o WebP válida y no superar 5 MB.",
     "Pantry:ExpirySoon": "Próximo a vencer",
     "Pantry:Expired": "Vencido"
   }

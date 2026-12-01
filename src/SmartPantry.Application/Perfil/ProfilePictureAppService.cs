@@ -12,7 +12,7 @@ namespace SmartPantry.Perfil;
 [Authorize]
 public class ProfilePictureAppService : ApplicationService, IProfilePictureAppService
 {
-    private const int MaxBytes = 1024 * 1024;
+    private const int MaxBytes = 5 * 1024 * 1024;
     private readonly IBlobContainer<ProfilePictureContainer> _container;
 
     public ProfilePictureAppService(IBlobContainer<ProfilePictureContainer> container) => _container = container;

@@ -142,15 +142,15 @@
     "Menu:CatalogLookup": "Search products",
     "Menu:ProfilePhoto": "Profile photo",
     "ProfilePhoto:Title": "Profile photo",
-    "ProfilePhoto:Help": "Choose a PNG, JPEG, or WebP image up to 1 MB. The image is stored privately in your account.",
+    "ProfilePhoto:Help": "Choose a PNG, JPEG, or WebP image up to 5 MB. The image is stored privately in your account.",
     "ProfilePhoto:Preview": "Profile photo preview",
     "ProfilePhoto:Save": "Save photo",
     "ProfilePhoto:Remove": "Remove photo",
-    "ProfilePhoto:Invalid": "The file must be PNG, JPEG, or WebP and no larger than 1 MB.",
+    "ProfilePhoto:Invalid": "The file must be PNG, JPEG, or WebP and no larger than 5 MB.",
     "ProfilePhoto:Saved": "Your profile photo was saved.",
     "ProfilePhoto:Removed": "Your profile photo was removed.",
     "ProfilePhoto:Error": "The photo could not be updated. Please try again.",
-    "SmartPantry:InvalidProfilePicture": "The image must be a valid PNG, JPEG, or WebP no larger than 1 MB.",
+    "SmartPantry:InvalidProfilePicture": "The image must be a valid PNG, JPEG, or WebP no larger than 5 MB.",
     "Pantry:ExpirySoon": "Expiring soon",
     "Pantry:Expired": "Expired"
   }
