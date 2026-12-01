@@ -51,7 +51,10 @@ public class ProductoAppService : CrudAppService<
         }
 
         var product = await _externalProductCatalogClient.GetByBarcodeAsync(input.Barcode);
-        if (product != null && CurrentUser.Id.HasValue && _preferenceMatcher != null)
+        // The external lookup can also be instantiated without an ABP user context
+        // (for example, in isolated unit tests). Only resolve CurrentUser when the
+        // preference matcher is configured and there is a product to enrich.
+        if (product != null && _preferenceMatcher != null && CurrentUser.Id.HasValue)
             await _preferenceMatcher.ApplyAsync(CurrentUser.Id.Value, product);
         return product;
     }
