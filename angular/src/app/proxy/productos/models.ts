@@ -2,17 +2,23 @@ import type { AuditedEntityDto, PagedAndSortedResultRequestDto } from '@abp/ng.c
 
 export interface CreateProductoDto {
   nombre?: string;
-  marca?: string;
-  categoria?: string;
-  urlImagen?: string;
+  marca?: string | null;
+  categoria?: string | null;
+  urlImagen?: string | null;
 }
 
 export interface ExternalProductDto {
-  code?: string;
-  name?: string;
-  brand?: string;
-  quantity?: string;
-  imageUrl?: string;
+  code?: string | null;
+  name?: string | null;
+  brand?: string | null;
+  category?: string | null;
+  quantity?: string | null;
+  imageUrl?: string | null;
+  isAlreadySaved?: boolean;
+  ingredients?: string | null;
+  allergens?: string | null;
+  nutriScore?: string | null;
+  novaGroup?: number | null;
   energyKcal100g?: number | null;
   fat100g?: number | null;
   sugars100g?: number | null;
@@ -29,14 +35,26 @@ export interface GetProductosInput extends PagedAndSortedResultRequestDto {
 
 export interface ProductoDto extends AuditedEntityDto<string> {
   nombre?: string;
-  marca?: string;
-  categoria?: string;
-  urlImagen?: string;
+  marca?: string | null;
+  categoria?: string | null;
+  urlImagen?: string | null;
+  codigoBarras?: string | null;
+}
+
+export interface SaveExternalProductResultDto {
+  producto?: ProductoDto;
+  yaExistia?: boolean;
+}
+
+export interface SearchExternalProductsInput {
+  query: string;
+  page?: number;
+  pageSize?: number;
 }
 
 export interface UpdateProductoDto {
   nombre?: string;
-  marca?: string;
-  categoria?: string;
-  urlImagen?: string;
+  marca?: string | null;
+  categoria?: string | null;
+  urlImagen?: string | null;
 }
