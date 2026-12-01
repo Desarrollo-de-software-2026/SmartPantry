@@ -55,7 +55,12 @@ public class ItemDespensaAppService : ApplicationService, IItemDespensaAppServic
         var totalCount = await AsyncExecuter.CountAsync(query);
         var pageSize = Math.Clamp(input.MaxResultCount, 1, MaxPageSize);
         var items = await AsyncExecuter.ToListAsync(
-            query.OrderBy(x => x.Id).Skip(Math.Max(input.SkipCount, 0)).Take(pageSize));
+            query
+                .OrderBy(x => x.EstaConsumido)
+                .ThenBy(x => x.Id)
+                .Skip(Math.Max(input.SkipCount, 0))
+                .Take(pageSize)
+         );
 
         var productIds = items.Select(x => x.IdProducto).Distinct().ToList();
         var products = productIds.Count == 0
