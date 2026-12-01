@@ -1,5 +1,7 @@
 .catalog-page { max-width: 1200px; margin-inline: auto; color: #563447; }
 .catalog-eyebrow { color: #b13d73; font-size: .75rem; font-weight: 700; letter-spacing: .12em; }
+.catalog-tabs { display: flex; flex-wrap: wrap; gap: .5rem; }
+.catalog-tab-count { display: inline-grid; place-items: center; min-width: 1.4rem; height: 1.4rem; margin-left: .35rem; padding-inline: .25rem; border-radius: 999px; background: #fff; color: #8a345e; font-size: .75rem; }
 .catalog-search, .catalog-detail, .catalog-card { border: 1px solid #f0c7d8; border-radius: 1rem; background: #fff; }
 .catalog-card { overflow: hidden; }
 .catalog-card-saved { border-color: #dc3545; background: #fff3f3; }

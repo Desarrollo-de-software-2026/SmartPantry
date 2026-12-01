@@ -279,7 +279,7 @@ namespace SmartPantry.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("CodigoBarras")
+                    b.HasIndex("CodigoBarras", "CreatorId")
                         .IsUnique()
                         .HasFilter("[CodigoBarras] IS NOT NULL");
 

@@ -5,6 +5,12 @@
     <p class="text-secondary mb-0">{{ '::Catalog:Subtitle' | abpLocalization }}</p>
   </header>
 
+  <nav class="catalog-tabs mb-4" role="tablist" [attr.aria-label]="'::Catalog:CatalogTabs' | abpLocalization">
+    <button type="button" role="tab" class="btn" [class.btn-primary]="activeTab() === 'external'" [class.btn-outline-primary]="activeTab() !== 'external'" [attr.aria-selected]="activeTab() === 'external'" (click)="setCatalogTab('external')">{{ '::Catalog:ExternalTab' | abpLocalization }}</button>
+    <button type="button" role="tab" class="btn" [class.btn-primary]="activeTab() === 'internal'" [class.btn-outline-primary]="activeTab() !== 'internal'" [attr.aria-selected]="activeTab() === 'internal'" (click)="setCatalogTab('internal')">{{ '::Catalog:InternalTab' | abpLocalization }} @if (internalCount() > 0) { <span class="catalog-tab-count">{{ internalCount() }}</span> }</button>
+  </nav>
+
+  @if (activeTab() === 'external') {
   <section class="catalog-search card p-3 p-md-4 mb-4">
     <div class="btn-group mb-3" role="group" [attr.aria-label]="'::Catalog:SearchMode' | abpLocalization">
       <button type="button" class="btn" [class.btn-primary]="mode() === 'text'" [class.btn-outline-primary]="mode() !== 'text'" (click)="setMode('text')">{{ '::Catalog:TextMode' | abpLocalization }}</button>
@@ -79,6 +85,47 @@
         <div><dt>{{ '::Catalog:Sugars' | abpLocalization }}</dt><dd>{{ product.sugars100g ?? ('::Catalog:Unavailable' | abpLocalization) }}</dd></div>
         <div><dt>{{ '::Catalog:Salt' | abpLocalization }}</dt><dd>{{ product.salt100g ?? ('::Catalog:Unavailable' | abpLocalization) }}</dd></div>
       </dl>
+    </section>
+  }
+  } @else {
+    <section class="catalog-internal" aria-labelledby="internal-catalog-title">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+          <p class="catalog-eyebrow mb-1">{{ '::Catalog:InternalEyebrow' | abpLocalization }}</p>
+          <h2 id="internal-catalog-title" class="h3 mb-0">{{ '::Catalog:InternalTitle' | abpLocalization }}</h2>
+        </div>
+        <button class="btn btn-outline-primary" type="button" (click)="loadInternalCatalog(internalPage())" [disabled]="loadingInternal()">{{ '::Catalog:Refresh' | abpLocalization }}</button>
+      </div>
+
+      @if (loadingInternal()) { <div class="catalog-state" role="status" aria-live="polite"><span class="spinner-border spinner-border-sm" aria-hidden="true"></span> {{ '::Catalog:LoadingInternal' | abpLocalization }}</div> }
+      @if (internalErrorMessage()) { <div class="alert alert-danger" role="alert">{{ internalErrorMessage() === '::Catalog:InternalLoadFailed' ? ('::Catalog:InternalLoadFailed' | abpLocalization) : internalErrorMessage() }}</div> }
+      @if (!loadingInternal() && !internalErrorMessage() && internalProducts().length === 0) { <div class="catalog-state">{{ '::Catalog:InternalEmpty' | abpLocalization }}</div> }
+
+      @if (internalProducts().length > 0) {
+        <div class="row">
+          @for (product of internalProducts(); track product.id) {
+            <div class="col-12 col-md-6 col-xl-4 mb-3">
+              <article class="catalog-card h-100">
+                @if (product.urlImagen) { <img class="catalog-image" [src]="product.urlImagen" [alt]="product.nombre || ('::Catalog:ProductImage' | abpLocalization)" /> }
+                <div class="p-3">
+                  <h3 class="h5">{{ product.nombre || ('::Catalog:Unavailable' | abpLocalization) }}</h3>
+                  <p class="mb-1"><strong>{{ '::Catalog:Brand' | abpLocalization }}:</strong> {{ product.marca || ('::Catalog:Unavailable' | abpLocalization) }}</p>
+                  <p class="mb-1"><strong>{{ '::Catalog:Category' | abpLocalization }}:</strong> {{ product.categoria || ('::Catalog:Unavailable' | abpLocalization) }}</p>
+                  <p class="mb-0"><strong>{{ '::Catalog:Code' | abpLocalization }}:</strong> {{ product.codigoBarras || ('::Catalog:Unavailable' | abpLocalization) }}</p>
+                  <button class="btn btn-outline-danger mt-3" type="button" (click)="confirmDeleteInternalProduct(product)" [disabled]="!!deletingProductId()">{{ (deletingProductId() === product.id ? '::Catalog:Deleting' : '::Catalog:DeleteProduct') | abpLocalization }}</button>
+                </div>
+              </article>
+            </div>
+          }
+        </div>
+        @if (internalCount() > internalPageSize) {
+          <nav class="catalog-pagination" [attr.aria-label]="'::Catalog:Pagination' | abpLocalization">
+            <button class="btn btn-outline-primary" type="button" (click)="changeInternalPage(-1)" [disabled]="internalPage() <= 1 || loadingInternal()">{{ '::Catalog:Previous' | abpLocalization }}</button>
+            <span>{{ '::Catalog:Page' | abpLocalization }} {{ internalPage() }} / {{ internalPageCount }}</span>
+            <button class="btn btn-outline-primary" type="button" (click)="changeInternalPage(1)" [disabled]="internalPage() >= internalPageCount || loadingInternal()">{{ '::Catalog:Next' | abpLocalization }}</button>
+          </nav>
+        }
+      }
     </section>
   }
 </main>

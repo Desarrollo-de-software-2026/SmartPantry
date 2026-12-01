@@ -1,13 +1,16 @@
 using Microsoft.AspNetCore.Authorization;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
+using SmartPantry.Despensa;
 using Volo.Abp;
 using Volo.Abp.Application.Dtos;
 using Volo.Abp.Application.Services;
+using Volo.Abp.Domain.Entities;
 using Volo.Abp.Domain.Repositories;
 
 namespace SmartPantry.Productos;
@@ -23,6 +26,34 @@ public class ProductoAppService : CrudAppService<
     IProductoAppService
 {
     private readonly IExternalProductCatalogClient? _externalProductCatalogClient;
+    private readonly IRepository<ItemDespensa, Guid>? _itemDespensaRepository;
+
+    protected override async Task<IQueryable<Producto>> CreateFilteredQueryAsync(
+        GetProductosInput input)
+    {
+        var query = await Repository.GetQueryableAsync();
+        var userId = CurrentUser.Id;
+        query = query.Where(product => product.CreatorId == userId);
+
+        if (!string.IsNullOrWhiteSpace(input.Filter))
+        {
+            var filter = input.Filter.Trim();
+            query = query.Where(product =>
+                product.Nombre.Contains(filter)
+                || product.Marca.Contains(filter)
+                || product.Categoria.Contains(filter));
+        }
+
+        return query;
+    }
+
+    protected override async Task<Producto> GetEntityByIdAsync(Guid id)
+    {
+        var userId = CurrentUser.Id;
+        return await Repository.FirstOrDefaultAsync(product =>
+                   product.Id == id && product.CreatorId == userId)
+               ?? throw new EntityNotFoundException(typeof(Producto), id);
+    }
 
     public ProductoAppService(IRepository<Producto, Guid> repository) : base(repository)
     {
@@ -35,6 +66,29 @@ public class ProductoAppService : CrudAppService<
         _externalProductCatalogClient = externalProductCatalogClient;
     }
 
+    public ProductoAppService(
+        IRepository<Producto, Guid> repository,
+        IExternalProductCatalogClient externalProductCatalogClient,
+        IRepository<ItemDespensa, Guid> itemDespensaRepository) : base(repository)
+    {
+        _externalProductCatalogClient = externalProductCatalogClient;
+        _itemDespensaRepository = itemDespensaRepository;
+    }
+
+    public override async Task DeleteAsync(Guid id)
+    {
+        var product = await GetEntityByIdAsync(id);
+        var itemRepository = _itemDespensaRepository
+            ?? throw new InvalidOperationException("El repositorio de ítems de despensa no está configurado.");
+
+        if (await itemRepository.AnyAsync(item => item.IdProducto == id))
+        {
+            throw new UserFriendlyException(L["Catalog:ProductInUse"]);
+        }
+
+        await Repository.DeleteAsync(product, autoSave: true);
+    }
+
     public async Task<ExternalProductDto?> GetExternalAsync(GetExternalProductInput input)
     {
         var product = await CallExternalAsync(
@@ -42,7 +96,8 @@ public class ProductoAppService : CrudAppService<
         if (product != null)
         {
             product.IsAlreadySaved = await Repository.AnyAsync(
-                savedProduct => savedProduct.CodigoBarras == product.Code);
+                savedProduct => savedProduct.CodigoBarras == product.Code
+                    && savedProduct.CreatorId == CurrentUser.Id);
         }
 
         return product;
@@ -65,7 +120,8 @@ public class ProductoAppService : CrudAppService<
         foreach (var product in result.Items)
         {
             product.IsAlreadySaved = await Repository.AnyAsync(
-                savedProduct => savedProduct.CodigoBarras == product.Code);
+                savedProduct => savedProduct.CodigoBarras == product.Code
+                    && savedProduct.CreatorId == CurrentUser.Id);
         }
 
         return result;
@@ -76,7 +132,8 @@ public class ProductoAppService : CrudAppService<
     {
         var barcode = input.Barcode.Trim();
         var existing = await Repository.FirstOrDefaultAsync(
-            product => product.CodigoBarras == barcode);
+            product => product.CodigoBarras == barcode
+                && product.CreatorId == CurrentUser.Id);
 
         if (existing != null)
         {

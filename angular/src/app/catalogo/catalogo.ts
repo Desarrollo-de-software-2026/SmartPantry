@@ -1,10 +1,12 @@
 import { Component, inject, signal } from '@angular/core';
 import { LocalizationPipe } from '@abp/ng.core';
 import { FormsModule } from '@angular/forms';
-import type { ExternalProductDto } from '../proxy/productos/models';
+import { Confirmation, ConfirmationService } from '@abp/ng.theme.shared';
+import type { ExternalProductDto, ProductoDto } from '../proxy/productos/models';
 import { ProductoService } from '../proxy/productos/producto.service';
 
 type SearchMode = 'text' | 'barcode';
+type CatalogTab = 'external' | 'internal';
 
 @Component({
   selector: 'app-catalogo',
@@ -14,7 +16,16 @@ type SearchMode = 'text' | 'barcode';
 })
 export class Catalogo {
   private readonly productoService = inject(ProductoService);
+  private readonly confirmation = inject(ConfirmationService);
   readonly mode = signal<SearchMode>('text');
+  readonly activeTab = signal<CatalogTab>('external');
+  readonly internalProducts = signal<ProductoDto[]>([]);
+  readonly internalCount = signal(0);
+  readonly internalPage = signal(1);
+  readonly internalPageSize = 10;
+  readonly loadingInternal = signal(false);
+  readonly deletingProductId = signal<string | null>(null);
+  readonly internalErrorMessage = signal<string | null>(null);
   readonly results = signal<ExternalProductDto[]>([]);
   readonly selected = signal<ExternalProductDto | null>(null);
   readonly totalCount = signal(0);
@@ -32,6 +43,71 @@ export class Catalogo {
   barcode = '';
 
   get pageCount(): number { return Math.max(1, Math.ceil(this.totalCount() / this.pageSize)); }
+  get internalPageCount(): number { return Math.max(1, Math.ceil(this.internalCount() / this.internalPageSize)); }
+
+  setCatalogTab(tab: CatalogTab): void {
+    this.activeTab.set(tab);
+    if (tab === 'internal') this.loadInternalCatalog(1);
+  }
+
+  changeInternalPage(offset: number): void {
+    const nextPage = this.internalPage() + offset;
+    if (nextPage < 1 || nextPage > this.internalPageCount) return;
+    this.loadInternalCatalog(nextPage);
+  }
+
+  confirmDeleteInternalProduct(product: ProductoDto): void {
+    if (!product.id || this.deletingProductId()) return;
+
+    this.confirmation.warn('::Catalog:DeleteProductConfirmation', '::Catalog:DeleteProductTitle')
+      .subscribe(status => {
+        if (status !== Confirmation.Status.confirm) return;
+
+        const productId = product.id!;
+        this.internalErrorMessage.set(null);
+        this.deletingProductId.set(productId);
+        this.productoService.delete(productId, { skipHandleError: true }).subscribe({
+          next: () => {
+            this.deletingProductId.set(null);
+            const remainingCount = Math.max(0, this.internalCount() - 1);
+            if (this.internalProducts().length === 1 && this.internalPage() > 1) {
+              this.internalCount.set(remainingCount);
+              this.loadInternalCatalog(this.internalPage() - 1);
+              return;
+            }
+
+            this.internalProducts.update(products => products.filter(item => item.id !== productId));
+            this.internalCount.set(remainingCount);
+          },
+          error: error => {
+            const response = error as { error?: { error?: { message?: string } } };
+            this.internalErrorMessage.set(response?.error?.error?.message ?? '::Catalog:DeleteFailed');
+            this.deletingProductId.set(null);
+          },
+        });
+      });
+  }
+
+  loadInternalCatalog(page: number): void {
+    this.loadingInternal.set(true);
+    this.internalErrorMessage.set(null);
+    this.internalPage.set(page);
+    this.productoService.getList({
+      skipCount: (page - 1) * this.internalPageSize,
+      maxResultCount: this.internalPageSize,
+    }).subscribe({
+      next: response => {
+        this.internalProducts.set(response.items ?? []);
+        this.internalCount.set(response.totalCount ?? 0);
+        this.loadingInternal.set(false);
+      },
+      error: error => {
+        const response = error as { error?: { error?: { message?: string } } };
+        this.internalErrorMessage.set(response?.error?.error?.message ?? '::Catalog:InternalLoadFailed');
+        this.loadingInternal.set(false);
+      },
+    });
+  }
 
   setMode(mode: SearchMode): void {
     this.mode.set(mode);

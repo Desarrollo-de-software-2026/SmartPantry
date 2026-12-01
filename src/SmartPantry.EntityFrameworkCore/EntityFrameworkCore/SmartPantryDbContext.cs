@@ -140,7 +140,9 @@ public class SmartPantryDbContext :
             b.Property(x => x.Categoria).IsRequired().HasMaxLength(ProductoConsts.MaxCategoriaLength);
             b.Property(x => x.UrlImagen).HasMaxLength(ProductoConsts.MaxUrlImagenLength);
             b.Property(x => x.CodigoBarras).HasMaxLength(14);
-            b.HasIndex(x => x.CodigoBarras).IsUnique().HasFilter("[CodigoBarras] IS NOT NULL");
+            b.HasIndex(x => new { x.CodigoBarras, x.CreatorId })
+                .IsUnique()
+                .HasFilter("[CodigoBarras] IS NOT NULL");
         });
 
         builder.Entity<Author>(b =>
