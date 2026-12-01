@@ -8,9 +8,7 @@ public partial class PreserveMissingProductData : Migration
 {
     protected override void Up(MigrationBuilder migrationBuilder)
     {
-        migrationBuilder.Sql("UPDATE [AppProductos] SET [Marca] = NULL WHERE [Marca] = N'No disponible';");
-        migrationBuilder.Sql("UPDATE [AppProductos] SET [Categoria] = NULL WHERE [Categoria] = N'No disponible';");
-        migrationBuilder.Sql("UPDATE [AppProductos] SET [UrlImagen] = NULL WHERE [UrlImagen] = N'';");
+
 
         migrationBuilder.AlterColumn<string>(
             name: "Marca",

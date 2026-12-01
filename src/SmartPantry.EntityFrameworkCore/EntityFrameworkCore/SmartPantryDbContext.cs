@@ -86,6 +86,8 @@ public class SmartPantryDbContext :
         {
             b.ToTable(SmartPantryConsts.DbTablePrefix + "ItemsDespensa", SmartPantryConsts.DbSchema);
             b.ConfigureByConvention();
+            b.HasOne<Producto>().WithMany().HasForeignKey(i => i.IdProducto)
+                .OnDelete(DeleteBehavior.Restrict).IsRequired();
 
             // Mapeo de Value Objects embebidos
             b.OwnsOne(i => i.Cantidad, c =>

@@ -3,6 +3,9 @@ using System;
 using System.Threading.Tasks;
 using Volo.Abp;
 using Volo.Abp.Domain.Entities;
+using Volo.Abp.Domain.Repositories;
+using SmartPantry.Despensas;
+using SmartPantry.Despensa;
 using Xunit;
 using SmartPantry.EntityFrameworkCore;
 
@@ -75,6 +78,27 @@ public class ProductoAppService_Tests: SmartPantryApplicationTestBase<SmartPantr
             });
     }
 
+    [Fact]
+    public async Task DeleteAsync_keeps_product_when_a_pantry_item_references_it()
+    {
+        var created = await WithUnitOfWorkAsync(() => _productoAppService.CreateAsync(new CreateProductoDto
+        {
+            Nombre = "Producto en despensa",
+            Marca = "Marca",
+            Categoria = "Alimentos"
+        }));
+
+        var pantryRepository = GetRequiredService<IRepository<SmartPantry.Despensas.Despensa, Guid>>();
+        var pantry = new SmartPantry.Despensas.Despensa(Guid.NewGuid(), Guid.Parse("2e701e62-0953-4dd3-910b-dc6cc93ccb0d"));
+        pantry.AgregarItem(new ItemDespensa(Guid.NewGuid(), created.Id, null, null, new Nota("prueba")));
+        await WithUnitOfWorkAsync(() => pantryRepository.InsertAsync(pantry, autoSave: true));
+
+        await Should.ThrowAsync<UserFriendlyException>(() =>
+            WithUnitOfWorkAsync(() => _productoAppService.DeleteAsync(created.Id)));
+
+        var stillThere = await WithUnitOfWorkAsync(() => _productoAppService.GetAsync(created.Id));
+        stillThere.Id.ShouldBe(created.Id);
+    }
     [Fact]
     public void Should_Normalize_Data_When_Updating()
     {

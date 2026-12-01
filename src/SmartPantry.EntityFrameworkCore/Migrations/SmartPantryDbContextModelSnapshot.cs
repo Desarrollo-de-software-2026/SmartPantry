@@ -2171,6 +2171,12 @@ namespace SmartPantry.Migrations
 
             modelBuilder.Entity("SmartPantry.Despensa.ItemDespensa", b =>
                 {
+                    b.HasOne("SmartPantry.Productos.Producto", null)
+                        .WithMany()
+                        .HasForeignKey("IdProducto")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("SmartPantry.Despensas.Despensa", null)
                         .WithMany("Items")
                         .HasForeignKey("DespensaId")
