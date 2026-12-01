@@ -93,6 +93,68 @@ describe('Pantry component', () => {
     expect(component.itemsResource.value().items?.[0]?.nombreProducto).toBe('Arroz');
   });
 
+  it('adds a saved product to the pantry and refreshes the list', () => {
+    const formValues = {
+      idProducto: 'product-1',
+      cantidad: 2,
+      unidad: 'kg',
+      fechaVencimiento: '2027-03-14',
+      nota: 'Para una receta',
+    };
+
+    component.addForm.setValue(formValues);
+    component.saveNewItem();
+
+    expect(service.create).toHaveBeenCalledWith({
+      idProducto: 'product-1',
+      cantidad: 2,
+      unidad: 'kg',
+      fechaVencimiento: '2027-03-14',
+      nota: 'Para una receta',
+    }, { skipHandleError: true });
+
+    expect(component.addOpen()).toBe(false);
+    expect(component.adding()).toBe(false);
+    expect(listService.get).toHaveBeenCalledOnce();
+  });
+
+  it('keeps the add form open with its values when the server rejects the item', () => {
+    service.create.mockReturnValue(
+      throwError(() => new Error('server error')),
+    );
+
+    const formValues = {
+      idProducto: 'product-1',
+      cantidad: 2,
+      unidad: 'kg',
+      fechaVencimiento: '2027-03-14',
+      nota: 'Para una receta',
+    };
+
+    component.addOpen.set(true);
+    component.addForm.setValue(formValues);
+    component.saveNewItem();
+
+    expect(component.addOpen()).toBe(true);
+    expect(component.adding()).toBe(false);
+    expect(component.addForm.getRawValue()).toEqual(formValues);
+    expect(component.addError()).toBe('::Pantry:ActionError');
+  });
+
+  it('does not send the add request when quantity is negative', () => {
+    component.addForm.setValue({
+      idProducto: 'product-1',
+      cantidad: -2,
+      unidad: 'kg',
+      fechaVencimiento: '',
+      nota: '',
+    });
+
+    component.saveNewItem();
+
+    expect(service.create).not.toHaveBeenCalled();
+  });
+
   it('does not call update when the edit form contains invalid values', () => {
     component.editingItem.set({ id: 'item-1' } as ItemDespensaDto);
     component.editForm.setValue({ cantidad: -2, unidad: 'kg', fechaVencimiento: '', nota: ''});

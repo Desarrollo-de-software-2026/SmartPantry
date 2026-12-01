@@ -138,7 +138,7 @@ export class Pantry {
       skipCount: 0,
       maxResultCount: 100,
       sorting: 'nombre',
-    }).subscribe({
+    }, { skipHandleError: true }).subscribe({
       next: response => {
         this.savedProducts.set(response.items ?? []);
         this.loadingSavedProducts.set(false);
@@ -173,7 +173,7 @@ export class Pantry {
       unidad: value.cantidad === null ? null : value.unidad?.trim() || null,
       fechaVencimiento: value.fechaVencimiento || null,
       nota: value.nota?.trim() || null,
-    }).subscribe({
+    }, { skipHandleError: true }).subscribe({
       next: () => {
         this.adding.set(false);
         this.addOpen.set(false);

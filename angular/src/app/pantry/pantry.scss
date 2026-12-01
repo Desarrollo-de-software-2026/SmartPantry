@@ -4,10 +4,22 @@
 }
 
 .pantry-page {
-  max-width: 1200px;
+  width: 100%;
+  max-width: 1440px;
   min-width: 0;
   margin-inline: auto;
-  padding-inline: clamp(1rem, 4vw, 2.5rem);
+  padding-inline: clamp(1.25rem, 3vw, 2.5rem);
+}
+.pantry-results {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  margin-inline: 0;
+  overflow: hidden;
+  border: 1px solid var(--sp-rose-border);
+  border-radius: 1.25rem;
+  background: #fff;
+  box-shadow: 0 0.5rem 1.5rem rgb(74 40 57 / 7%);
 }
 
 .pantry-heading {
@@ -218,3 +230,70 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+/* Separa el cuadro de los márgenes de la página */
+.pantry-results {
+  box-sizing: border-box;
+  min-width: 0;
+  margin-inline: 0.75rem;
+  overflow: hidden;
+  border: 1px solid var(--sp-rose-border);
+  border-radius: 1.25rem;
+  background: #fff;
+  box-shadow: 0 0.5rem 1.5rem rgb(74 40 57 / 7%);
+}
+
+/* Encabezado rosado suave */
+:host ::ng-deep .pantry-table .datatable-header {
+  border-bottom: 1px solid rgb(196 65 119 / 20%);
+  background: rgb(196 65 119 / 8%);
+}
+
+/* Espaciado de los títulos de las columnas */
+:host ::ng-deep .pantry-table .datatable-header-cell {
+  padding: 0.9rem 0.75rem !important;
+  color: #593d4d;
+  font-weight: 650;
+  line-height: 1.3;
+  white-space: normal;
+}
+
+
+/* Más espacio entre los datos y el borde del cuadro */
+:host ::ng-deep .pantry-table .datatable-body-cell {
+  padding: 1rem 0.75rem !important;
+  line-height: 1.5;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* Separación visual entre productos */
+:host ::ng-deep .pantry-table .datatable-body-row {
+  border-bottom: 1px solid #f4e9ee;
+}
+
+/* Espacio entre los botones de acciones */
+.row-actions {
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.35rem 0;
+}
+
+  .row-actions .btn {
+    min-height: 2.25rem;
+  }
+
+/* Reduce el margen agregado en pantallas chicas */
+@media (max-width: 575.98px) {
+  .pantry-results {
+    margin-inline: 0.25rem;
+  }
+}
+
+:host ::ng-deep .pantry-table .datatable-footer {
+  box-sizing: border-box;
+  padding-inline: 1rem !important;
+}
+
+  :host ::ng-deep .pantry-table .datatable-footer .page-count {
+    padding-block: 0.5rem;
+  }
