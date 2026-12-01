@@ -108,8 +108,12 @@ export class Catalogo {
             this.internalCount.set(remainingCount);
           },
           error: error => {
-            const response = error as { error?: { error?: { message?: string } } };
-            this.internalErrorMessage.set(response?.error?.error?.message ?? '::Catalog:DeleteFailed');
+            const message = this.toInternalErrorMessage(error, '::Catalog:DeleteFailed');
+            this.internalErrorMessage.set(message);
+            this.confirmation.error(message, '::Catalog:DeleteErrorTitle', {
+              hideCancelBtn: true,
+              yesText: '::Catalog:Close',
+            }).subscribe();
             this.deletingProductId.set(null);
           },
         });
@@ -130,8 +134,7 @@ export class Catalogo {
         this.loadingInternal.set(false);
       },
       error: error => {
-        const response = error as { error?: { error?: { message?: string } } };
-        this.internalErrorMessage.set(response?.error?.error?.message ?? '::Catalog:InternalLoadFailed');
+        this.internalErrorMessage.set(this.toInternalErrorMessage(error, '::Catalog:InternalLoadFailed'));
         this.loadingInternal.set(false);
       },
     });
@@ -269,6 +272,14 @@ export class Catalogo {
     this.errorKey.set(fallbackKey);
     this.errorMessage.set(serverMessage ?? null);
   }
+
+  private toInternalErrorMessage(error: unknown, fallbackKey: string): string {
+    const response = error as { error?: { error?: { message?: string } } };
+    const serverMessage = response?.error?.error?.message;
+    if (serverMessage?.startsWith('Catalog:')) return `::${serverMessage}`;
+    return serverMessage ?? fallbackKey;
+  }
+
   private searchByText(): void {
     this.searching.set(true);
     this.searched.set(false);

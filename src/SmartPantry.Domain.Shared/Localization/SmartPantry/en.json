@@ -112,6 +112,8 @@
     "Catalog:DeleteProductTitle": "Remove product",
     "Catalog:DeleteProductConfirmation": "Do you want to remove this product from your catalog? It cannot be removed while it is used in a pantry.",
     "Catalog:DeleteFailed": "The product could not be removed. Please try again.",
+    "Catalog:DeleteErrorTitle": "Product could not be removed",
+    "Catalog:Close": "Close",
     "Catalog:ProductInUse": "This product cannot be removed because it is still in a pantry. Remove that pantry item first.",
     "Catalog:Title": "Search products",
     "Catalog:Subtitle": "Search for products and save the ones you want to your catalog.",

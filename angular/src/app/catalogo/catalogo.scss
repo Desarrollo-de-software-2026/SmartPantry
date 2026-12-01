@@ -16,6 +16,30 @@
 .catalog-detail-grid dd { margin: .25rem 0 0; overflow-wrap: anywhere; }
 
 @media (max-width: 575.98px) {
+  .catalog-page {
+    padding: 2rem 1.5rem .5rem !important;
+  }
+
+  .catalog-heading {
+    padding-top: .25rem;
+  }
+
+  .catalog-search-submit {
+    display: block;
+    width: 100%;
+  }
+
+  .catalog-mode-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+
+  .catalog-mode-tabs .btn {
+    min-height: 3.25rem;
+    white-space: normal;
+  }
+
   .catalog-detail-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
   .catalog-detail-grid div { padding: .65rem; }
 }

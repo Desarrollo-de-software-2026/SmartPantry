@@ -104,6 +104,8 @@
     "Catalog:DeleteProductTitle": "Eliminar producto",
     "Catalog:DeleteProductConfirmation": "¿Querés eliminar este producto de tu catálogo? Si se usa en una despensa, no se podrá eliminar.",
     "Catalog:DeleteFailed": "No se pudo eliminar el producto. Intentá nuevamente.",
+    "Catalog:DeleteErrorTitle": "No se pudo eliminar",
+    "Catalog:Close": "Cerrar",
     "Catalog:ProductInUse": "No se puede eliminar este producto porque todavía está agregado a una despensa. Eliminá primero ese ítem.",
     "Catalog:Title": "Buscar productos",
     "Catalog:Subtitle": "Buscá productos y guardá los que quieras en tu catálogo.",
