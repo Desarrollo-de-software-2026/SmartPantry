@@ -7,9 +7,9 @@ namespace SmartPantry.Productos;
 public class Producto : AuditedAggregateRoot<Guid>
 {
     public string Nombre { get; private set; }
-    public string Marca { get; private set; }
-    public string Categoria { get; private set; }
-    public string UrlImagen { get; private set; }
+    public string? Marca { get; private set; }
+    public string? Categoria { get; private set; }
+    public string? UrlImagen { get; private set; }
     public string? CodigoBarras { get; private set; }
 
     private Producto()
@@ -20,29 +20,29 @@ public class Producto : AuditedAggregateRoot<Guid>
     public Producto(
         Guid id,
         string nombre,
-        string marca,
-        string categoria,
-        string urlImagen)
+        string? marca,
+        string? categoria,
+        string? urlImagen)
         : base(id)
     {
         SetNombre(nombre);
         SetMarca(marca);
         SetCategoria(categoria);
 
-        UrlImagen = urlImagen?.Trim();
+        UrlImagen = NormalizeOptional(urlImagen, nameof(UrlImagen), ProductoConsts.MaxUrlImagenLength);
     }
 
     public void Actualizar(
         string nombre,
-        string marca,
-        string categoria,
-        string urlImagen)
+        string? marca,
+        string? categoria,
+        string? urlImagen)
     {
         SetNombre(nombre);
         SetMarca(marca);
         SetCategoria(categoria);
 
-        UrlImagen = urlImagen?.Trim();
+        UrlImagen = NormalizeOptional(urlImagen, nameof(UrlImagen), ProductoConsts.MaxUrlImagenLength);
     }
 
     private void SetNombre(string nombre)
@@ -55,24 +55,25 @@ public class Producto : AuditedAggregateRoot<Guid>
         Nombre = nombre.Trim();
     }
 
-    private void SetMarca(string marca)
+    private void SetMarca(string? marca)
     {
-        Check.NotNullOrWhiteSpace(
-            marca,
-            nameof(marca),
-            ProductoConsts.MaxMarcaLength);
-
-        Marca = marca.Trim();
+        Marca = NormalizeOptional(marca, nameof(Marca), ProductoConsts.MaxMarcaLength);
     }
 
-    private void SetCategoria(string categoria)
+    private void SetCategoria(string? categoria)
     {
-        Check.NotNullOrWhiteSpace(
-            categoria,
-            nameof(categoria),
-            ProductoConsts.MaxCategoriaLength);
+        Categoria = NormalizeOptional(categoria, nameof(Categoria), ProductoConsts.MaxCategoriaLength);
+    }
 
-        Categoria = categoria.Trim();
+    private static string? NormalizeOptional(string? value, string parameterName, int maxLength)
+    {
+        var normalized = string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+        if (normalized?.Length > maxLength)
+        {
+            throw new ArgumentException($"{parameterName} no puede superar {maxLength} caracteres.", parameterName);
+        }
+
+        return normalized;
     }
     public void EstablecerCodigoBarras(string? codigoBarras)
     {

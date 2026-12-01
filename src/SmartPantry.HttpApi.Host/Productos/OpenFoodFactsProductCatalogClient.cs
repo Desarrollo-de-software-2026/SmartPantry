@@ -241,7 +241,7 @@ public class OpenFoodFactsProductCatalogClient : IExternalProductCatalogClient
         return score;
     }
 
-    private static string GetText(JsonElement element, params string[] properties)
+    private static string? GetText(JsonElement element, params string[] properties)
     {
         foreach (var property in properties)
         {
@@ -275,7 +275,7 @@ public class OpenFoodFactsProductCatalogClient : IExternalProductCatalogClient
             }
         }
 
-        return string.Empty;
+        return null;
     }
 
     private static int? GetInteger(JsonElement element, string property)

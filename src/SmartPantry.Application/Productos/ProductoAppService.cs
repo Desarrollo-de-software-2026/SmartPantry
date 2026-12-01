@@ -39,8 +39,8 @@ public class ProductoAppService : CrudAppService<
             var filter = input.Filter.Trim();
             query = query.Where(product =>
                 product.Nombre.Contains(filter)
-                || product.Marca.Contains(filter)
-                || product.Categoria.Contains(filter));
+                || (product.Marca != null && product.Marca.Contains(filter))
+                || (product.Categoria != null && product.Categoria.Contains(filter)));
         }
 
         return query;
@@ -151,9 +151,9 @@ public class ProductoAppService : CrudAppService<
         var product = new Producto(
             GuidGenerator.Create(),
             externalProduct.Name,
-            MissingValue(externalProduct.Brand),
-            MissingValue(externalProduct.Category),
-            externalProduct.ImageUrl ?? string.Empty);
+            externalProduct.Brand,
+            externalProduct.Category,
+            externalProduct.ImageUrl);
         product.EstablecerCodigoBarras(barcode);
 
         await Repository.InsertAsync(product, autoSave: true);
@@ -192,8 +192,4 @@ public class ProductoAppService : CrudAppService<
             ?? throw new InvalidOperationException("El cliente externo no está configurado.");
     }
 
-    private static string MissingValue(string? value)
-    {
-        return string.IsNullOrWhiteSpace(value) ? "No disponible" : value.Trim();
-    }
 }

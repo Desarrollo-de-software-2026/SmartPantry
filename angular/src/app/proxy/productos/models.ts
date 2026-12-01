@@ -2,18 +2,18 @@ import type { AuditedEntityDto, PagedAndSortedResultRequestDto } from '@abp/ng.c
 
 export interface CreateProductoDto {
   nombre?: string;
-  marca?: string;
-  categoria?: string;
-  urlImagen?: string;
+  marca?: string | null;
+  categoria?: string | null;
+  urlImagen?: string | null;
 }
 
 export interface ExternalProductDto {
-  code?: string;
-  name?: string;
-  brand?: string;
-  category?: string;
-  quantity?: string;
-  imageUrl?: string;
+  code?: string | null;
+  name?: string | null;
+  brand?: string | null;
+  category?: string | null;
+  quantity?: string | null;
+  imageUrl?: string | null;
   isAlreadySaved?: boolean;
   ingredients?: string | null;
   allergens?: string | null;
@@ -35,9 +35,9 @@ export interface GetProductosInput extends PagedAndSortedResultRequestDto {
 
 export interface ProductoDto extends AuditedEntityDto<string> {
   nombre?: string;
-  marca?: string;
-  categoria?: string;
-  urlImagen?: string;
+  marca?: string | null;
+  categoria?: string | null;
+  urlImagen?: string | null;
   codigoBarras?: string | null;
 }
 
@@ -67,7 +67,7 @@ export interface ExternalCatalogMetricsDto {
 
 export interface UpdateProductoDto {
   nombre?: string;
-  marca?: string;
-  categoria?: string;
-  urlImagen?: string;
+  marca?: string | null;
+  categoria?: string | null;
+  urlImagen?: string | null;
 }

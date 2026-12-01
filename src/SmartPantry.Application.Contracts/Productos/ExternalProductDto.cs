@@ -2,12 +2,12 @@ namespace SmartPantry.Productos;
 
 public class ExternalProductDto
 {
-    public string Code { get; set; } = string.Empty;
-    public string Name { get; set; } = string.Empty;
-    public string Brand { get; set; } = string.Empty;
-    public string Category { get; set; } = string.Empty;
-    public string Quantity { get; set; } = string.Empty;
-    public string ImageUrl { get; set; } = string.Empty;
+    public string? Code { get; set; }
+    public string? Name { get; set; }
+    public string? Brand { get; set; }
+    public string? Category { get; set; }
+    public string? Quantity { get; set; }
+    public string? ImageUrl { get; set; }
     public bool IsAlreadySaved { get; set; }
     public string? Ingredients { get; set; }
     public string? Allergens { get; set; }

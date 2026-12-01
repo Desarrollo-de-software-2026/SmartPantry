@@ -226,7 +226,6 @@ namespace SmartPantry.Migrations
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Categoria")
-                        .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
@@ -263,7 +262,6 @@ namespace SmartPantry.Migrations
                         .HasColumnName("LastModifierId");
 
                     b.Property<string>("Marca")
-                        .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
@@ -273,7 +271,6 @@ namespace SmartPantry.Migrations
                         .HasColumnType("nvarchar(100)");
 
                     b.Property<string>("UrlImagen")
-                        .IsRequired()
                         .HasMaxLength(256)
                         .HasColumnType("nvarchar(256)");
 
