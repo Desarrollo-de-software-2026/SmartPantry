@@ -1,35 +1,24 @@
-import { Component, computed, inject, signal } from '@angular/core';
-import { DatePipe, DecimalPipe } from '@angular/common';
-import { ConfigStateService, LocalizationPipe } from '@abp/ng.core';
+import { Component, inject, signal } from '@angular/core';
+import { LocalizationPipe } from '@abp/ng.core';
 import { FormsModule } from '@angular/forms';
 import { Confirmation, ConfirmationService } from '@abp/ng.theme.shared';
 import type { ExternalProductDto, ProductoDto } from '../proxy/productos/models';
 import { ProductoService } from '../proxy/productos/producto.service';
-import { ExternalCatalogMetricsService } from '../proxy/productos/external-catalog-metrics.service';
-import type { ExternalCatalogMetricsDto } from '../proxy/productos/models';
 
 type SearchMode = 'text' | 'barcode';
-type CatalogTab = 'external' | 'internal' | 'metrics';
+type CatalogTab = 'external' | 'internal';
 
 @Component({
   selector: 'app-catalogo',
-  imports: [FormsModule, LocalizationPipe, DatePipe, DecimalPipe],
+  imports: [FormsModule, LocalizationPipe],
   templateUrl: './catalogo.html',
   styleUrl: './catalogo.scss',
 })
 export class Catalogo {
   private readonly productoService = inject(ProductoService);
-  private readonly metricsService = inject(ExternalCatalogMetricsService);
-  private readonly configState = inject(ConfigStateService);
   private readonly confirmation = inject(ConfirmationService);
   readonly mode = signal<SearchMode>('text');
   readonly activeTab = signal<CatalogTab>('external');
-  readonly isAdmin = computed(() =>
-    this.configState.getOne('currentUser')?.roles?.includes('admin') ?? false,
-  );
-  readonly metrics = signal<ExternalCatalogMetricsDto | null>(null);
-  readonly loadingMetrics = signal(false);
-  readonly metricsError = signal(false);
   readonly internalProducts = signal<ProductoDto[]>([]);
   readonly internalCount = signal(0);
   readonly internalPage = signal(1);
@@ -57,26 +46,10 @@ export class Catalogo {
   get internalPageCount(): number { return Math.max(1, Math.ceil(this.internalCount() / this.internalPageSize)); }
 
   setCatalogTab(tab: CatalogTab): void {
-    if (tab === 'metrics' && !this.isAdmin()) return;
     this.activeTab.set(tab);
     if (tab === 'internal') this.loadInternalCatalog(1);
-    if (tab === 'metrics') this.loadExternalMetrics();
   }
 
-  loadExternalMetrics(): void {
-    this.loadingMetrics.set(true);
-    this.metricsError.set(false);
-    this.metricsService.getLastHour({ skipHandleError: true }).subscribe({
-      next: metrics => {
-        this.metrics.set(metrics);
-        this.loadingMetrics.set(false);
-      },
-      error: () => {
-        this.metricsError.set(true);
-        this.loadingMetrics.set(false);
-      },
-    });
-  }
 
   changeInternalPage(offset: number): void {
     const nextPage = this.internalPage() + offset;

@@ -52,19 +52,6 @@ export interface SearchExternalProductsInput {
   pageSize?: number;
 }
 
-export interface ExternalCatalogMetricsDto {
-  windowStartUtc?: string;
-  windowEndUtc?: string;
-  totalRequests?: number;
-  successfulRequests?: number;
-  failedRequests?: number;
-  rateLimitedRequests?: number;
-  searchRequests?: number;
-  barcodeLookupRequests?: number;
-  resultsReturned?: number;
-  averageDurationMilliseconds?: number;
-}
-
 export interface UpdateProductoDto {
   nombre?: string;
   marca?: string | null;

@@ -40,16 +40,6 @@ public class ProductoAppService_Authorization_Tests
         authorizeAttribute.Policy.ShouldBeNull();
         allowAnonymousAttribute.ShouldBeNull();
     }
-
-    [Fact]
-    public void External_catalog_metrics_require_admin_role()
-    {
-        var authorizeAttribute = typeof(ExternalCatalogMetricsAppService)
-            .GetCustomAttribute<AuthorizeAttribute>(inherit: true);
-
-        authorizeAttribute.ShouldNotBeNull();
-        authorizeAttribute!.Roles.ShouldBe("admin");
-    }
     [Fact]
     public void Identity_user_list_requires_the_identity_users_permission()
     {

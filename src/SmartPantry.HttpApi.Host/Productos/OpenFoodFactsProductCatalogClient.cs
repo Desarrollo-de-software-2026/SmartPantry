@@ -20,16 +20,13 @@ public class OpenFoodFactsProductCatalogClient : IExternalProductCatalogClient
     private static readonly Uri SearchApiUri = new("https://search.openfoodfacts.org/search");
     private readonly HttpClient _httpClient;
     private readonly ILogger<OpenFoodFactsProductCatalogClient> _logger;
-    private readonly IExternalCatalogMetrics _metrics;
 
     public OpenFoodFactsProductCatalogClient(
         HttpClient httpClient,
-        ILogger<OpenFoodFactsProductCatalogClient> logger,
-        IExternalCatalogMetrics metrics)
+        ILogger<OpenFoodFactsProductCatalogClient> logger)
     {
         _httpClient = httpClient;
         _logger = logger;
-        _metrics = metrics;
     }
 
     public async Task<ExternalProductDto?> GetByBarcodeAsync(string barcode)
@@ -44,7 +41,6 @@ public class OpenFoodFactsProductCatalogClient : IExternalProductCatalogClient
             using var response = await _httpClient.GetAsync(path);
             if (response.StatusCode == HttpStatusCode.NotFound)
             {
-                _metrics.Record(ExternalCatalogOperation.BarcodeLookup, true, false, timer.ElapsedMilliseconds, 0);
                 _logger.LogInformation(
                     "Consulta Open Food Facts por código finalizada en {ElapsedMs} ms. Encontrado: {Found}",
                     timer.ElapsedMilliseconds,
@@ -64,7 +60,6 @@ public class OpenFoodFactsProductCatalogClient : IExternalProductCatalogClient
             using var document = JsonDocument.Parse(await response.Content.ReadAsStreamAsync());
             if (!document.RootElement.TryGetProperty("product", out var product))
             {
-                _metrics.Record(ExternalCatalogOperation.BarcodeLookup, true, false, timer.ElapsedMilliseconds, 0);
                 _logger.LogInformation(
                     "Consulta Open Food Facts por código finalizada en {ElapsedMs} ms. Encontrado: {Found}",
                     timer.ElapsedMilliseconds,
@@ -73,7 +68,6 @@ public class OpenFoodFactsProductCatalogClient : IExternalProductCatalogClient
             }
 
             var result = MapProduct(product);
-            _metrics.Record(ExternalCatalogOperation.BarcodeLookup, true, false, timer.ElapsedMilliseconds, 1);
             _logger.LogInformation(
                 "Consulta Open Food Facts por código finalizada en {ElapsedMs} ms. Encontrado: {Found}",
                 timer.ElapsedMilliseconds,
@@ -82,8 +76,6 @@ public class OpenFoodFactsProductCatalogClient : IExternalProductCatalogClient
         }
         catch (Exception exception)
         {
-            var rateLimited = exception is HttpRequestException { StatusCode: HttpStatusCode.TooManyRequests };
-            _metrics.Record(ExternalCatalogOperation.BarcodeLookup, false, rateLimited, timer.ElapsedMilliseconds, 0);
             _logger.LogWarning(
                 "Falló la consulta Open Food Facts por código después de {ElapsedMs} ms. Tipo: {FailureType}; estado HTTP: {StatusCode}.",
                 timer.ElapsedMilliseconds,
@@ -175,13 +167,10 @@ public class OpenFoodFactsProductCatalogClient : IExternalProductCatalogClient
                 "Búsqueda Open Food Facts finalizada en {ElapsedMs} ms. Resultados devueltos: {ResultCount}",
                 timer.ElapsedMilliseconds,
                 products.Count);
-            _metrics.Record(ExternalCatalogOperation.Search, true, false, timer.ElapsedMilliseconds, products.Count);
             return new PagedResultDto<ExternalProductDto>(totalCount, products);
         }
         catch (Exception exception)
         {
-            var rateLimited = exception is HttpRequestException { StatusCode: HttpStatusCode.TooManyRequests };
-            _metrics.Record(ExternalCatalogOperation.Search, false, rateLimited, timer.ElapsedMilliseconds, 0);
             _logger.LogWarning(
                 "Falló la búsqueda Open Food Facts después de {ElapsedMs} ms. Tipo: {FailureType}; estado HTTP: {StatusCode}.",
                 timer.ElapsedMilliseconds,
