@@ -32,7 +32,7 @@ public class OpenFoodFactsProductCatalogClient : IExternalProductCatalogClient
     public async Task<ExternalProductDto?> GetByBarcodeAsync(string barcode)
     {
         barcode = barcode.Trim();
-        const string fields = "code,product_name,product_name_es,brands,categories,quantity,image_front_url,ingredients_text,ingredients_text_es,allergens,nutriscore_grade,nova_group,nutriments";
+        const string fields = "code,product_name,product_name_es,brands,brands_hierarchy,categories,categories_hierarchy,quantity,image_front_url,ingredients_text,ingredients_text_es,allergens,nutriscore_grade,nova_group,nutriments";
         var path = $"product/{Uri.EscapeDataString(barcode)}?fields={Uri.EscapeDataString(fields)}";
         var timer = Stopwatch.StartNew();
 
@@ -106,7 +106,8 @@ public class OpenFoodFactsProductCatalogClient : IExternalProductCatalogClient
             langs = new[] { "es", "en" },
             fields = new[]
             {
-                "code", "product_name", "product_name_es", "brands", "categories", "quantity",
+                "code", "product_name", "product_name_es", "brands", "brands_hierarchy",
+                "categories", "categories_hierarchy", "quantity",
                 "image_front_url", "ingredients_text", "ingredients_text_es", "allergens",
                 "nutriscore_grade", "nova_group", "nutriments"
             }
@@ -186,8 +187,8 @@ public class OpenFoodFactsProductCatalogClient : IExternalProductCatalogClient
         {
             Code = GetText(product, "code"),
             Name = GetText(product, "product_name_es", "product_name"),
-            Brand = GetText(product, "brands"),
-            Category = GetText(product, "categories"),
+            Brand = GetDisplayTags(product, "brands_hierarchy", "brands"),
+            Category = GetDisplayTags(product, "categories_hierarchy", "categories"),
             Quantity = GetText(product, "quantity"),
             ImageUrl = GetText(product, "image_front_url"),
             Ingredients = GetText(product, "ingredients_text_es", "ingredients_text"),
@@ -265,6 +266,34 @@ public class OpenFoodFactsProductCatalogClient : IExternalProductCatalogClient
         }
 
         return null;
+    }
+
+    private static string? GetDisplayTags(JsonElement product, params string[] properties)
+    {
+        var tags = GetText(product, properties);
+        if (string.IsNullOrWhiteSpace(tags))
+        {
+            return null;
+        }
+
+        return string.Join(", ", tags
+            .Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+            .Select(tag =>
+            {
+                var separator = tag.IndexOf(':');
+                var displayName = separator >= 0 && separator <= 2
+                    ? tag[(separator + 1)..]
+                    : tag;
+
+                displayName = displayName.Replace('-', ' ').Trim();
+                if (displayName.Length > 0)
+                {
+                    displayName = char.ToUpperInvariant(displayName[0]) + displayName[1..];
+                }
+
+                return displayName;
+            })
+            .Where(tag => !string.IsNullOrWhiteSpace(tag)));
     }
 
     private static int? GetInteger(JsonElement element, string property)
