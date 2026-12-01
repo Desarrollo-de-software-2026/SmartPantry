@@ -8,6 +8,7 @@
   <nav class="catalog-tabs mb-4" role="tablist" [attr.aria-label]="'::Catalog:CatalogTabs' | abpLocalization">
     <button type="button" role="tab" class="btn" [class.btn-primary]="activeTab() === 'external'" [class.btn-outline-primary]="activeTab() !== 'external'" [attr.aria-selected]="activeTab() === 'external'" (click)="setCatalogTab('external')">{{ '::Catalog:ExternalTab' | abpLocalization }}</button>
     <button type="button" role="tab" class="btn" [class.btn-primary]="activeTab() === 'internal'" [class.btn-outline-primary]="activeTab() !== 'internal'" [attr.aria-selected]="activeTab() === 'internal'" (click)="setCatalogTab('internal')">{{ '::Catalog:InternalTab' | abpLocalization }} @if (internalCount() > 0) { <span class="catalog-tab-count">{{ internalCount() }}</span> }</button>
+    @if (isAdmin()) { <button type="button" role="tab" class="btn" [class.btn-primary]="activeTab() === 'metrics'" [class.btn-outline-primary]="activeTab() !== 'metrics'" [attr.aria-selected]="activeTab() === 'metrics'" (click)="setCatalogTab('metrics')">{{ '::Catalog:MetricsTab' | abpLocalization }}</button> }
   </nav>
 
   @if (activeTab() === 'external') {
@@ -87,7 +88,7 @@
       </dl>
     </section>
   }
-  } @else {
+  } @else if (activeTab() === 'internal') {
     <section class="catalog-internal" aria-labelledby="internal-catalog-title">
       <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <div>
@@ -125,6 +126,32 @@
             <button class="btn btn-outline-primary" type="button" (click)="changeInternalPage(1)" [disabled]="internalPage() >= internalPageCount || loadingInternal()">{{ '::Catalog:Next' | abpLocalization }}</button>
           </nav>
         }
+      }
+    </section>
+  } @else if (activeTab() === 'metrics' && isAdmin()) {
+    <section class="catalog-internal" aria-labelledby="catalog-metrics-title">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+          <p class="catalog-eyebrow mb-1">{{ '::Catalog:MetricsEyebrow' | abpLocalization }}</p>
+          <h2 id="catalog-metrics-title" class="h3 mb-0">{{ '::Catalog:MetricsTitle' | abpLocalization }}</h2>
+          <p class="text-secondary mb-0">{{ '::Catalog:MetricsWindow' | abpLocalization }}</p>
+        </div>
+        <button class="btn btn-outline-primary" type="button" (click)="loadExternalMetrics()" [disabled]="loadingMetrics()">{{ '::Catalog:Refresh' | abpLocalization }}</button>
+      </div>
+      @if (loadingMetrics()) { <div class="catalog-state" role="status">{{ '::Catalog:MetricsLoading' | abpLocalization }}</div> }
+      @if (metricsError()) { <div class="alert alert-danger" role="alert">{{ '::Catalog:MetricsFailed' | abpLocalization }}</div> }
+      @if (metrics(); as summary) {
+        <dl class="catalog-detail-grid">
+          <div><dt>{{ '::Catalog:MetricsRequests' | abpLocalization }}</dt><dd>{{ summary.totalRequests ?? 0 }}</dd></div>
+          <div><dt>{{ '::Catalog:MetricsSearches' | abpLocalization }}</dt><dd>{{ summary.searchRequests ?? 0 }}</dd></div>
+          <div><dt>{{ '::Catalog:MetricsBarcodeLookups' | abpLocalization }}</dt><dd>{{ summary.barcodeLookupRequests ?? 0 }}</dd></div>
+          <div><dt>{{ '::Catalog:MetricsSuccesses' | abpLocalization }}</dt><dd>{{ summary.successfulRequests ?? 0 }}</dd></div>
+          <div><dt>{{ '::Catalog:MetricsErrors' | abpLocalization }}</dt><dd>{{ summary.failedRequests ?? 0 }}</dd></div>
+          <div><dt>{{ '::Catalog:MetricsRateLimits' | abpLocalization }}</dt><dd>{{ summary.rateLimitedRequests ?? 0 }}</dd></div>
+          <div><dt>{{ '::Catalog:MetricsResults' | abpLocalization }}</dt><dd>{{ summary.resultsReturned ?? 0 }}</dd></div>
+          <div><dt>{{ '::Catalog:MetricsAverageDuration' | abpLocalization }}</dt><dd>{{ summary.averageDurationMilliseconds ?? 0 | number:'1.0-0' }} ms</dd></div>
+          <div><dt>{{ '::Catalog:MetricsUpdated' | abpLocalization }}</dt><dd>{{ summary.windowEndUtc | date:'short' }}</dd></div>
+        </dl>
       }
     </section>
   }

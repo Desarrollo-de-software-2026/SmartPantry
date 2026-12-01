@@ -148,6 +148,7 @@ public class SmartPantryHttpApiHostModule : AbpModule
         client.DefaultRequestHeaders.UserAgent.Add(
             new System.Net.Http.Headers.ProductInfoHeaderValue("(+https://github.com/utn-frcu-isi-ds)"));
     });
+        context.Services.AddSingleton<IExternalCatalogMetrics, ExternalCatalogMetricsStore>();
 
         ConfigureStudio(hostingEnvironment);
         ConfigureAuthentication(context);
