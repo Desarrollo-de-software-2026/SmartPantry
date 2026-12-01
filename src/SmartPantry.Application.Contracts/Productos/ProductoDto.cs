@@ -30,5 +30,5 @@ public class UpdateProductoDto
 
 public class GetProductosInput : PagedAndSortedResultRequestDto
 {
-    public string Filter { get; set; } = string.Empty;
+    public string? Filter { get; set; }
 }

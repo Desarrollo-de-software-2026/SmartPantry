@@ -74,6 +74,11 @@
     "Pantry:Empty": "Products you add will appear here.",
     "Pantry:Product": "Product",
     "Pantry:Expiry": "Expiration",
+    "Pantry:Note": "Note",
+    "Pantry:ExpiryStatus": "Expiration status",
+    "Pantry:ExpiryOk": "Not expired",
+    "Pantry:Expired": "Expired",
+    "Pantry:ExpiringSoon": "Expiring soon",
     "Pantry:Quantity": "Quantity",
     "Pantry:Status": "Status",
     "Pantry:Unavailable": "Unavailable",
@@ -147,6 +152,13 @@
     "Catalog:Pagination": "Results pagination",
     "Catalog:ProductImage": "Product image",
     "Catalog:ExternalRateLimited": "The external catalog received too many requests. Wait a moment and try again.",
-    "Catalog:ExternalUnavailable": "The external catalog is currently unavailable. Please try again later."
+    "Catalog:ExternalUnavailable": "The external catalog is currently unavailable. Please try again later.",
+    "Pantry:AddProduct": "Add product",
+    "Pantry:AddEyebrow": "NEW PRODUCT",
+    "Pantry:AddTitle": "Add to my pantry",
+    "Pantry:LoadingSavedProducts": "Loading saved products...",
+    "Pantry:NoSavedProducts": "There are no saved products. Save a product from Catalog first.",
+    "Pantry:SelectProduct": "Select a product",
+    "Pantry:ProductRequired": "Select a product."
   }
 }

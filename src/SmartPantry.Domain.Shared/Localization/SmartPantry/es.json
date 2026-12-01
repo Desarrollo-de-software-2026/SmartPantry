@@ -33,6 +33,11 @@
     "Pantry:Empty": "Cuando agregues productos, van a aparecer acá.",
     "Pantry:Product": "Producto",
     "Pantry:Expiry": "Vencimiento",
+    "Pantry:Note": "Nota",
+    "Pantry:ExpiryStatus": "Estado de vencimiento",
+    "Pantry:ExpiryOk": "Vigente",
+    "Pantry:Expired": "Vencido",
+    "Pantry:ExpiringSoon": "Próximo a vencer",
     "Pantry:Quantity": "Cantidad",
     "Pantry:Status": "Estado",
     "Pantry:Unavailable": "No disponible",
@@ -139,6 +144,13 @@
     "Catalog:Pagination": "Paginación de resultados",
     "Catalog:ProductImage": "Imagen del producto",
     "Catalog:ExternalRateLimited": "El catálogo externo recibió demasiadas consultas. Esperá un momento y volvé a intentar.",
-    "Catalog:ExternalUnavailable": "El catálogo externo no está disponible en este momento. Intentá nuevamente más tarde."
+    "Catalog:ExternalUnavailable": "El catálogo externo no está disponible en este momento. Intentá nuevamente más tarde.",
+    "Pantry:AddProduct": "Agregar producto",
+    "Pantry:AddEyebrow": "NUEVO PRODUCTO",
+    "Pantry:AddTitle": "Agregar a mi despensa",
+    "Pantry:LoadingSavedProducts": "Cargando productos guardados...",
+    "Pantry:NoSavedProducts": "No hay productos guardados. Primero guardá un producto desde Catálogo.",
+    "Pantry:SelectProduct": "Seleccioná un producto",
+    "Pantry:ProductRequired": "Seleccioná un producto."
   }
 }
