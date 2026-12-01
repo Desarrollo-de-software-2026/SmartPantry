@@ -26,7 +26,6 @@ public class ProductoAppService : CrudAppService<
     IProductoAppService
 {
     private readonly IExternalProductCatalogClient? _externalProductCatalogClient;
-    private readonly IRepository<ItemDespensa, Guid>? _itemDespensaRepository;
 
     protected override async Task<IQueryable<Producto>> CreateFilteredQueryAsync(
         GetProductosInput input)
@@ -66,20 +65,11 @@ public class ProductoAppService : CrudAppService<
         _externalProductCatalogClient = externalProductCatalogClient;
     }
 
-    public ProductoAppService(
-        IRepository<Producto, Guid> repository,
-        IExternalProductCatalogClient externalProductCatalogClient,
-        IRepository<ItemDespensa, Guid> itemDespensaRepository) : base(repository)
-    {
-        _externalProductCatalogClient = externalProductCatalogClient;
-        _itemDespensaRepository = itemDespensaRepository;
-    }
-
     public override async Task DeleteAsync(Guid id)
     {
         var product = await GetEntityByIdAsync(id);
-        var itemRepository = _itemDespensaRepository
-            ?? throw new InvalidOperationException("El repositorio de ítems de despensa no está configurado.");
+        var itemRepository = LazyServiceProvider
+            .LazyGetRequiredService<IRepository<ItemDespensa, Guid>>();
 
         if (await itemRepository.AnyAsync(item => item.IdProducto == id))
         {
