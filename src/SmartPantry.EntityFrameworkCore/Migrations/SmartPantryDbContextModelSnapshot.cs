@@ -226,9 +226,12 @@ namespace SmartPantry.Migrations
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Categoria")
-                        .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("CodigoBarras")
+                        .HasMaxLength(14)
+                        .HasColumnType("nvarchar(14)");
 
                     b.Property<string>("ConcurrencyStamp")
                         .IsConcurrencyToken()
@@ -259,7 +262,6 @@ namespace SmartPantry.Migrations
                         .HasColumnName("LastModifierId");
 
                     b.Property<string>("Marca")
-                        .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
@@ -269,11 +271,14 @@ namespace SmartPantry.Migrations
                         .HasColumnType("nvarchar(100)");
 
                     b.Property<string>("UrlImagen")
-                        .IsRequired()
                         .HasMaxLength(256)
                         .HasColumnType("nvarchar(256)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CodigoBarras", "CreatorId")
+                        .IsUnique()
+                        .HasFilter("[CodigoBarras] IS NOT NULL");
 
                     b.ToTable("AppProductos", (string)null);
                 });
@@ -2166,6 +2171,12 @@ namespace SmartPantry.Migrations
 
             modelBuilder.Entity("SmartPantry.Despensa.ItemDespensa", b =>
                 {
+                    b.HasOne("SmartPantry.Productos.Producto", null)
+                        .WithMany()
+                        .HasForeignKey("IdProducto")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("SmartPantry.Despensas.Despensa", null)
                         .WithMany("Items")
                         .HasForeignKey("DespensaId")

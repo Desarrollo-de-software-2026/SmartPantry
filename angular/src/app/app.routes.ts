@@ -55,4 +55,9 @@ export const APP_ROUTES: Routes = [
     canActivate: [authGuard, permissionGuard],
     data: { requiredPolicy: 'SmartPantry.Administration' },
   },
+  {
+    path: 'catalogo',
+    loadComponent: () => import('./catalogo/catalogo').then(c => c.Catalogo),
+    canActivate: [authGuard],
+  },
 ];

@@ -54,6 +54,43 @@ public class ItemDespensaAppService_Tests
     }
 
     [Fact]
+    public async Task CreateAsync_adds_item_to_current_users_pantry()
+    {
+        var data = await SeedAsync();
+
+        var itemRepository =
+            ServiceProvider.GetRequiredService<IRepository<ItemDespensa, Guid>>();
+
+        var existingItem = await itemRepository.GetAsync(data.OwnedItemId);
+        var service = ServiceProvider.GetRequiredService<ItemDespensaAppService>();
+
+        var created = await WithUnitOfWorkAsync(() =>
+            service.CreateAsync(new CreateItemDespensaDto
+            {
+                IdProducto = existingItem.IdProducto,
+                Cantidad = 2,
+                Unidad = "kg",
+                FechaVencimiento = new DateTime(2027, 3, 14),
+                Nota = "Para una receta"
+            }));
+
+        created.Id.ShouldNotBe(Guid.Empty);
+        created.NombreProducto.ShouldBe("Producto de prueba");
+        created.Cantidad.ShouldBe(2);
+        created.Unidad.ShouldBe("kg");
+        created.Nota.ShouldBe("Para una receta");
+
+        var list = await WithUnitOfWorkAsync(() =>
+            service.GetListAsync(new()
+            {
+                SkipCount = 0,
+                MaxResultCount = 100
+            }));
+
+        list.Items.Any(item => item.Id == created.Id).ShouldBeTrue();
+    }
+
+    [Fact]
     public async Task UpdateAsync_updates_an_owned_items_optional_values()
     {
         var data = await SeedAsync();

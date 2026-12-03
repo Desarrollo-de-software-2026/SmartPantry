@@ -20,7 +20,9 @@ public class ExternalProductPreferenceMatcher : ITransientDependency
 
     public async Task ApplyAsync(Guid userId, ExternalProductDto product)
     {
-        product.PreferenceDataAvailable = !string.IsNullOrWhiteSpace(product.IngredientsText) || product.Allergens.Count > 0;
+        var allergenTerms = (product.Allergens ?? new List<string>()).Concat(product.AllergenTags ?? new List<string>()).Concat((product.AllergensText ?? string.Empty).Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)).ToList();
+        var ingredientText = product.IngredientsText ?? product.Ingredients;
+        product.PreferenceDataAvailable = !string.IsNullOrWhiteSpace(ingredientText) || allergenTerms.Count > 0;
         var json = await _settingManager.GetOrNullAsync(
             SmartPantry.Settings.SmartPantrySettings.PreferenciasAlimentarias, "U", userId.ToString(), true);
         if (string.IsNullOrWhiteSpace(json)) return;
@@ -31,7 +33,7 @@ public class ExternalProductPreferenceMatcher : ITransientDependency
         if (preferences?.Alergenos == null || !product.PreferenceDataAvailable) return;
 
         // OFF tags can each have their own language prefix (for example en:milk, es:leche).
-        var source = Normalize(product.IngredientsText) + " " + string.Join(" ", product.Allergens.Select(Normalize));
+        var source = Normalize(ingredientText) + " " + string.Join(" ", allergenTerms.Select(Normalize));
         foreach (var term in preferences.Alergenos.Where(value => !string.IsNullOrWhiteSpace(value)))
         {
             var aliases = GetAliases(Normalize(term));

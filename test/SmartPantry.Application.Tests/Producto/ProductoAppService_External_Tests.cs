@@ -1,4 +1,8 @@
-﻿using System.Threading.Tasks;
+using System.Threading.Tasks;
+using System.Net;
+using System.Net.Http;
+using Volo.Abp;
+using Volo.Abp.Application.Dtos;
 using NSubstitute;
 using Shouldly;
 using Xunit;
@@ -62,5 +66,35 @@ public class ProductoAppService_External_Tests
 
         // Assert
         result.ShouldBeNull();
+    }
+    [Fact]
+    public async Task Should_Search_External_Catalog_Using_Sanitized_Query_And_Pagination()
+    {
+        var response = new PagedResultDto<ExternalProductDto>(1,
+            new[] { new ExternalProductDto { Code = "7790000000000", Name = "Arroz" } });
+        _externalProductCatalogClientMock
+            .SearchAsync("arroz integral", 2, 5, default)
+            .Returns(response);
+
+        var result = await _productoAppService.SearchExternalAsync(
+            new SearchExternalProductsInput { Query = "  arroz; integral!!  ", Page = 2, PageSize = 5 });
+
+        result.TotalCount.ShouldBe(1);
+        result.Items.ShouldContain(item => item.Name == "Arroz");
+        await _externalProductCatalogClientMock.Received(1)
+            .SearchAsync("arroz integral", 2, 5, default);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("!")]
+    [InlineData(" a ")]
+    public async Task Should_Reject_External_Search_Query_With_Less_Than_Two_Alphanumeric_Characters(string query)
+    {
+        await Should.ThrowAsync<UserFriendlyException>(() =>
+            _productoAppService.SearchExternalAsync(new SearchExternalProductsInput { Query = query }));
+
+        await _externalProductCatalogClientMock.DidNotReceive()
+            .SearchAsync(Arg.Any<string>(), Arg.Any<int>(), Arg.Any<int>(), default);
     }
 }

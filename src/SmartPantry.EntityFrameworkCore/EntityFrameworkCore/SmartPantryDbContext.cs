@@ -57,7 +57,6 @@ public class SmartPantryDbContext :
     public DbSet<IdentitySession> Sessions { get; set; }
 
     #endregion
-
     public SmartPantryDbContext(DbContextOptions<SmartPantryDbContext> options)
         : base(options)
     {
@@ -87,6 +86,8 @@ public class SmartPantryDbContext :
         {
             b.ToTable(SmartPantryConsts.DbTablePrefix + "ItemsDespensa", SmartPantryConsts.DbSchema);
             b.ConfigureByConvention();
+            b.HasOne<Producto>().WithMany().HasForeignKey(i => i.IdProducto)
+                .OnDelete(DeleteBehavior.Restrict).IsRequired();
 
             // Mapeo de Value Objects embebidos
             b.OwnsOne(i => i.Cantidad, c =>
@@ -137,9 +138,13 @@ public class SmartPantryDbContext :
             b.ConfigureByConvention(); // Configura propiedades base de ABP (Id, auditoría)
 
             b.Property(x => x.Nombre).IsRequired().HasMaxLength(ProductoConsts.MaxNombreLength);
-            b.Property(x => x.Marca).IsRequired().HasMaxLength(ProductoConsts.MaxMarcaLength);
-            b.Property(x => x.Categoria).IsRequired().HasMaxLength(ProductoConsts.MaxCategoriaLength);
-            b.Property(x => x.UrlImagen).HasMaxLength(ProductoConsts.MaxUrlImagenLength);
+            b.Property(x => x.Marca).IsRequired(false).HasMaxLength(ProductoConsts.MaxMarcaLength);
+            b.Property(x => x.Categoria).IsRequired(false).HasMaxLength(ProductoConsts.MaxCategoriaLength);
+            b.Property(x => x.UrlImagen).IsRequired(false).HasMaxLength(ProductoConsts.MaxUrlImagenLength);
+            b.Property(x => x.CodigoBarras).HasMaxLength(14);
+            b.HasIndex(x => new { x.CodigoBarras, x.CreatorId })
+                .IsUnique()
+                .HasFilter("[CodigoBarras] IS NOT NULL");
         });
 
         builder.Entity<Author>(b =>

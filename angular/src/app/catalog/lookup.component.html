@@ -32,10 +32,10 @@
             <p class="small text-secondary">{{ '::Catalog:Barcode' | abpLocalization }}: {{ item.code }}</p>
             @if (item.ingredientsText) {
               <h3 class="h6 mt-3">{{ '::Catalog:Ingredients' | abpLocalization }}</h3>
-              <p>{{ item.ingredientsText }}</p>
+              <p>{{ item.ingredientsText || item.ingredients }}</p>
             }
-            @if (item.allergens?.length) {
-              <p><strong>{{ '::Catalog:Allergens' | abpLocalization }}:</strong> {{ item.allergens?.join(', ') }}</p>
+            @if (item.allergens) {
+              <p><strong>{{ '::Catalog:Allergens' | abpLocalization }}:</strong> {{ item.allergens?.join(', ') || item.allergensText }}</p>
             }
           </div>
         </div>

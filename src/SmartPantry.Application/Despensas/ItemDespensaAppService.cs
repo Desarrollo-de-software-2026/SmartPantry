@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
+using SmartPantry.Preferencias;
+using Volo.Abp.SettingManagement;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using SmartPantry.Despensa;
@@ -12,8 +14,6 @@ using Volo.Abp.Application.Services;
 using Volo.Abp.Authorization;
 using Volo.Abp.Domain.Entities;
 using Volo.Abp.Domain.Repositories;
-using Volo.Abp.SettingManagement;
-using SmartPantry.Preferencias;
 
 namespace SmartPantry.Despensas;
 
@@ -30,14 +30,14 @@ public class ItemDespensaAppService : ApplicationService, IItemDespensaAppServic
     private readonly IRepository<ItemDespensa, Guid> _itemRepository;
     private readonly IRepository<Producto, Guid> _productoRepository;
     private readonly IRepository<AdvertenciaVencimiento, Guid> _advertenciaRepository;
-    private readonly ISettingManager _settingManager;
+    private readonly ISettingManager? _settingManager;
 
     public ItemDespensaAppService(
         IRepository<Despensa, Guid> despensaRepository,
         IRepository<ItemDespensa, Guid> itemRepository,
         IRepository<Producto, Guid> productoRepository,
         IRepository<AdvertenciaVencimiento, Guid> advertenciaRepository,
-        ISettingManager settingManager)
+        ISettingManager? settingManager = null)
     {
         _despensaRepository = despensaRepository;
         _itemRepository = itemRepository;
@@ -61,27 +61,67 @@ public class ItemDespensaAppService : ApplicationService, IItemDespensaAppServic
         var totalCount = await AsyncExecuter.CountAsync(query);
         var pageSize = Math.Clamp(input.MaxResultCount, 1, MaxPageSize);
         var items = await AsyncExecuter.ToListAsync(
-            query.OrderBy(x => x.Id).Skip(Math.Max(input.SkipCount, 0)).Take(pageSize));
+            query
+                .OrderBy(x => x.EstaConsumido)
+                .ThenBy(x => x.Id)
+                .Skip(Math.Max(input.SkipCount, 0))
+                .Take(pageSize)
+         );
 
         var productIds = items.Select(x => x.IdProducto).Distinct().ToList();
         var products = productIds.Count == 0
             ? new List<Producto>()
             : await _productoRepository.GetListAsync(x => productIds.Contains(x.Id));
         var productNames = products.ToDictionary(x => x.Id, x => x.Nombre);
+
         var itemIds = items.Select(x => x.Id).ToList();
-        var warnings = itemIds.Count == 0
-            ? new List<AdvertenciaVencimiento>()
+        var warnings = itemIds.Count == 0 ? new List<AdvertenciaVencimiento>()
             : await _advertenciaRepository.GetListAsync(x => itemIds.Contains(x.ItemDespensaId) && x.EstaActiva);
-        var warningTypes = await UserWantsExpiryAlertsAsync()
+        var warningMap = await UserWantsExpiryAlertsAsync()
             ? warnings.ToDictionary(x => x.ItemDespensaId, x => x.TipoAdvertencia)
             : new Dictionary<Guid, string>();
-
         return new PagedResultDto<ItemDespensaDto>(
             totalCount,
-            items.Select(x => MapItem(
-                x,
-                productNames.GetValueOrDefault(x.IdProducto),
-                warningTypes.GetValueOrDefault(x.Id))).ToList());
+            items.Select(x => MapItem(x, productNames.GetValueOrDefault(x.IdProducto), warningMap.GetValueOrDefault(x.Id))).ToList());
+    }
+
+    public async Task<ItemDespensaDto> CreateAsync(CreateItemDespensaDto input)
+    {
+        var userId = GetCurrentUserId();
+
+        // Solo se puede agregar un producto que ya exista en el catálogo.
+        var product = await _productoRepository.FindAsync(input.IdProducto);
+        if (product == null)
+        {
+            throw new EntityNotFoundException(typeof(Producto), input.IdProducto);
+        }
+
+        // Busca la despensa del usuario o crea una si todavía no tiene.
+        var pantry = await _despensaRepository.FirstOrDefaultAsync(
+            x => x.IdUsuario == userId);
+
+        if (pantry == null)
+        {
+            pantry = new Despensa(GuidGenerator.Create(), userId);
+            await _despensaRepository.InsertAsync(pantry, autoSave: true);
+        }
+
+        var item = new ItemDespensa(
+            GuidGenerator.Create(),
+            input.IdProducto,
+            input.Cantidad.HasValue
+                ? new Cantidad(input.Cantidad.Value, input.Unidad!.Trim())
+                : null,
+            input.FechaVencimiento.HasValue
+                ? new FechaVencimiento(input.FechaVencimiento.Value.Date)
+                : null,
+            new Nota(input.Nota?.Trim() ?? string.Empty));
+
+        pantry.AgregarItem(item);
+
+        await _itemRepository.InsertAsync(item, autoSave: true);
+
+        return MapItem(item, product.Nombre);
     }
 
     public async Task<ItemDespensaDto> UpdateAsync(Guid id, UpdateItemDespensaDto input)
@@ -95,6 +135,11 @@ public class ItemDespensaAppService : ApplicationService, IItemDespensaAppServic
             input.FechaVencimiento.HasValue
                 ? new FechaVencimiento(input.FechaVencimiento.Value.Date)
                 : null);
+
+        if (input.Nota != null)
+        {
+            item.ActualizarNota(input.Nota);
+        }
 
         await _itemRepository.UpdateAsync(item);
         return await MapItemAsync(item);
@@ -150,26 +195,19 @@ public class ItemDespensaAppService : ApplicationService, IItemDespensaAppServic
 
     private async Task<bool> UserWantsExpiryAlertsAsync()
     {
-        var userId = GetCurrentUserId();
+        if (_settingManager == null || !CurrentUser.Id.HasValue) return true;
         var json = await _settingManager.GetOrNullAsync(
-            SmartPantry.Settings.SmartPantrySettings.PreferenciasAlimentarias,
-            "U",
-            userId.ToString(),
-            true);
+            SmartPantry.Settings.SmartPantrySettings.PreferenciasAlimentarias, "U", CurrentUser.Id.Value.ToString(), true);
         if (string.IsNullOrWhiteSpace(json)) return true;
-
-        try
-        {
-            return JsonSerializer.Deserialize<PreferenciasAlimentariasDto>(json)?.AlertasVencimiento ?? true;
-        }
-        catch (JsonException)
-        {
-            return true;
-        }
+        try { return JsonSerializer.Deserialize<PreferenciasAlimentariasDto>(json)?.AlertasVencimiento ?? true; }
+        catch (JsonException) { return true; }
     }
 
-    private static ItemDespensaDto MapItem(ItemDespensa item, string? productName, string? warningType)
+    private static ItemDespensaDto MapItem(ItemDespensa item, string? productName, string? warningType = null)
     {
+        var hoy = DateTime.Today;
+        var vencimiento = item.FechaVencimiento?.FechaVenc.Date;
+
         return new ItemDespensaDto
         {
             Id = item.Id,
@@ -178,8 +216,12 @@ public class ItemDespensaAppService : ApplicationService, IItemDespensaAppServic
             Cantidad = item.Cantidad?.Monto,
             Unidad = item.Cantidad?.Unidad,
             FechaVencimiento = item.FechaVencimiento?.FechaVenc,
-            EstaConsumido = item.EstaConsumido,
-            AdvertenciaVencimiento = warningType
+            Nota = item.Nota?.Texto,
+            EstaVencido = !item.EstaConsumido && vencimiento.HasValue && vencimiento.Value < hoy,
+            ProximoAVencer = !item.EstaConsumido && vencimiento.HasValue && vencimiento.Value >= hoy && vencimiento.Value <= hoy.AddDays(7),
+            AdvertenciaVencimiento = warningType,
+            EstaConsumido = item.EstaConsumido
         };
     }
+
 }
