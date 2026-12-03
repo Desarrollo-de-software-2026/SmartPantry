@@ -80,9 +80,10 @@ public class ItemDespensaAppService : ApplicationService, IItemDespensaAppServic
         var warningMap = await UserWantsExpiryAlertsAsync()
             ? warnings.ToDictionary(x => x.ItemDespensaId, x => x.TipoAdvertencia)
             : new Dictionary<Guid, string>();
+        var diasAviso = await GetExpiryDaysAsync();
         return new PagedResultDto<ItemDespensaDto>(
             totalCount,
-            items.Select(x => MapItem(x, productNames.GetValueOrDefault(x.IdProducto), warningMap.GetValueOrDefault(x.Id))).ToList());
+            items.Select(x => MapItem(x, productNames.GetValueOrDefault(x.IdProducto), warningMap.GetValueOrDefault(x.Id), diasAviso)).ToList());
     }
 
     public async Task<ItemDespensaDto> CreateAsync(CreateItemDespensaDto input)
@@ -190,7 +191,7 @@ public class ItemDespensaAppService : ApplicationService, IItemDespensaAppServic
         var warning = await UserWantsExpiryAlertsAsync()
             ? await _advertenciaRepository.FirstOrDefaultAsync(x => x.ItemDespensaId == item.Id && x.EstaActiva)
             : null;
-        return MapItem(item, product?.Nombre, warning?.TipoAdvertencia);
+        return MapItem(item, product?.Nombre, warning?.TipoAdvertencia, await GetExpiryDaysAsync());
     }
 
     private async Task<bool> UserWantsExpiryAlertsAsync()
@@ -203,10 +204,22 @@ public class ItemDespensaAppService : ApplicationService, IItemDespensaAppServic
         catch (JsonException) { return true; }
     }
 
-    private static ItemDespensaDto MapItem(ItemDespensa item, string? productName, string? warningType = null)
+    private async Task<int> GetExpiryDaysAsync()
+    {
+        if (_settingManager == null || !CurrentUser.Id.HasValue) return 7;
+        var json = await _settingManager.GetOrNullAsync(
+            SmartPantry.Settings.SmartPantrySettings.PreferenciasAlimentarias, "U", CurrentUser.Id.Value.ToString(), true);
+        if (string.IsNullOrWhiteSpace(json)) return 7;
+        try { return JsonSerializer.Deserialize<PreferenciasAlimentariasDto>(json)?.DiasAnticipacion ?? 7; }
+        catch (JsonException) { return 7; }
+    }
+
+    private static ItemDespensaDto MapItem(ItemDespensa item, string? productName, string? warningType = null, int diasAviso = 7)
     {
         var hoy = DateTime.Today;
         var vencimiento = item.FechaVencimiento?.FechaVenc.Date;
+
+
 
         return new ItemDespensaDto
         {
@@ -218,7 +231,7 @@ public class ItemDespensaAppService : ApplicationService, IItemDespensaAppServic
             FechaVencimiento = item.FechaVencimiento?.FechaVenc,
             Nota = item.Nota?.Texto,
             EstaVencido = !item.EstaConsumido && vencimiento.HasValue && vencimiento.Value < hoy,
-            ProximoAVencer = !item.EstaConsumido && vencimiento.HasValue && vencimiento.Value >= hoy && vencimiento.Value <= hoy.AddDays(7),
+            ProximoAVencer = !item.EstaConsumido && vencimiento.HasValue && vencimiento.Value >= hoy && vencimiento.Value <= hoy.AddDays(diasAviso),
             AdvertenciaVencimiento = warningType,
             EstaConsumido = item.EstaConsumido
         };

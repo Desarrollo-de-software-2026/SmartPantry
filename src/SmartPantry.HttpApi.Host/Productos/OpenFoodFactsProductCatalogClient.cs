@@ -232,7 +232,7 @@ public class OpenFoodFactsProductCatalogClient : IExternalProductCatalogClient
         if (!string.IsNullOrWhiteSpace(product.Category)) score++;
         if (!string.IsNullOrWhiteSpace(product.Quantity)) score++;
         if (!string.IsNullOrWhiteSpace(product.Ingredients)) score++;
-        if (!string.IsNullOrWhiteSpace(product.Allergens)) score++;
+        if (product.Allergens is { Count: > 0 }) score++;
         if (!string.IsNullOrWhiteSpace(product.NutriScore)) score++;
         if (product.NovaGroup.HasValue) score++;
         if (product.EnergyKcal100g.HasValue) score++;
