@@ -31,7 +31,6 @@ function configureRoutes() {
       layout: eLayoutType.application,
       requiredPolicy: 'SmartPantry.Authors',
     },
-    // 👇 Agrega esta nueva entrada para tu despensa
     {
       path: '/catalogo',
       name: '::Menu:Catalog',
@@ -42,10 +41,10 @@ function configureRoutes() {
     {
       path: '/pantry',
       name: '::Menu:Pantry',
-      iconClass: 'fas fa-utensils', // Puedes cambiar el ícono si prefieres otro de FontAwesome
+      iconClass: 'fas fa-utensils', 
       order: 3,
       layout: eLayoutType.application,
-      requiredPolicy: '', // Si tu backend exige una política de permisos para la despensa, ponla aquí
+      requiredPolicy: '', 
     },
     {
       path: '/account/manage',
@@ -65,13 +64,6 @@ function configureRoutes() {
       path: '/profile/photo',
       name: '::Menu:ProfilePhoto',
       iconClass: 'fas fa-camera',
-      order: 5,
-      layout: eLayoutType.application,
-    },
-    {
-      path: '/catalog/lookup',
-      name: '::Menu:CatalogLookup',
-      iconClass: 'fas fa-barcode',
       order: 5,
       layout: eLayoutType.application,
     },

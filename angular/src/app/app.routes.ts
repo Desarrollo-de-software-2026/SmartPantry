@@ -45,11 +45,6 @@ export const APP_ROUTES: Routes = [
     canActivate: [authGuard],
   },
   {
-    path: 'catalog/lookup',
-    loadComponent: () => import('./catalog/lookup.component').then(c => c.LookupComponent),
-    canActivate: [authGuard],
-  },
-  {
     path: 'administration/metrics',
     loadComponent: () => import('./administration/metrics.component').then(c => c.MetricsComponent),
     canActivate: [authGuard, permissionGuard],
