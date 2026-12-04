@@ -221,6 +221,7 @@
     "Pantry:LoadingSavedProducts": "Loading saved products...",
     "Pantry:NoSavedProducts": "There are no saved products. Save a product from Catalog first.",
     "Pantry:SelectProduct": "Select a product",
-    "Pantry:ProductRequired": "Select a product."
+    "Pantry:ProductRequired": "Select a product.",
+    "Pantry:AlertDisclaimer": "Preferences and alerts are for guidance only: they are not a diagnosis and do not replace checking the product."
   }
 }

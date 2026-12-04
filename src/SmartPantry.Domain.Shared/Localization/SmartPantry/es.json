@@ -213,6 +213,7 @@
     "Pantry:LoadingSavedProducts": "Cargando productos guardados...",
     "Pantry:NoSavedProducts": "No hay productos guardados. Primero guardá un producto desde Catálogo.",
     "Pantry:SelectProduct": "Seleccioná un producto",
-    "Pantry:ProductRequired": "Seleccioná un producto."
+    "Pantry:ProductRequired": "Seleccioná un producto.",
+    "Pantry:AlertDisclaimer": "Las preferencias y alertas son orientativas: no constituyen un diagnóstico ni reemplazan la revisión del producto."
   }
 }
