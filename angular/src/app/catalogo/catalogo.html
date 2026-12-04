@@ -45,6 +45,9 @@
                 <h3 class="h5">{{ product.name || ('::Catalog:Unavailable' | abpLocalization) }}</h3>
                 <p class="mb-1"><strong>{{ '::Catalog:Brand' | abpLocalization }}:</strong> {{ product.brand || ('::Catalog:Unavailable' | abpLocalization) }}</p>
                 <p class="mb-3"><strong>{{ '::Catalog:Category' | abpLocalization }}:</strong> {{ product.category || ('::Catalog:Unavailable' | abpLocalization) }}</p>
+                @if (product.matchedPreferences?.length) {
+                  <div class="alert alert-warning py-2" role="alert"><strong>{{ '::Catalog:PreferenceWarning' | abpLocalization }}</strong> {{ product.matchedPreferences?.join(', ') }}</div>
+                }
                 <button class="btn btn-outline-primary" type="button" (click)="openDetails(product)" [disabled]="loadingDetails()">{{ '::Catalog:OpenDetails' | abpLocalization }}</button>
               </div>
             </article>
@@ -71,13 +74,20 @@
       </div>
       @if (loadingDetails()) { <p class="catalog-state mt-2 mb-0" role="status">{{ '::Catalog:LoadingDetails' | abpLocalization }}</p> }
       @if (saveMessageKey(); as message) { <div class="alert alert-success mt-2" role="status">{{ message | abpLocalization }}</div> }
+      @if (!product.preferenceDataAvailable) {
+        <div class="alert alert-secondary mt-3 mb-0" role="status">{{ '::Catalog:NoPreferenceData' | abpLocalization }}</div>
+      } @else if (product.matchedPreferences?.length) {
+        <div class="alert alert-warning mt-3 mb-0" role="alert"><strong>{{ '::Catalog:PreferenceWarning' | abpLocalization }}</strong> {{ product.matchedPreferences?.join(', ') }}</div>
+      } @else {
+        <div class="alert alert-success mt-3 mb-0" role="status">{{ '::Catalog:NoPreferenceMatch' | abpLocalization }}</div>
+      }
       <dl class="catalog-detail-grid mt-3">
         <div><dt>{{ '::Catalog:Code' | abpLocalization }}</dt><dd>{{ product.code || ('::Catalog:Unavailable' | abpLocalization) }}</dd></div>
         <div><dt>{{ '::Catalog:Brand' | abpLocalization }}</dt><dd>{{ product.brand || ('::Catalog:Unavailable' | abpLocalization) }}</dd></div>
         <div><dt>{{ '::Catalog:Category' | abpLocalization }}</dt><dd>{{ product.category || ('::Catalog:Unavailable' | abpLocalization) }}</dd></div>
         <div><dt>{{ '::Catalog:Quantity' | abpLocalization }}</dt><dd>{{ product.quantity || ('::Catalog:Unavailable' | abpLocalization) }}</dd></div>
         <div><dt>{{ '::Catalog:Ingredients' | abpLocalization }}</dt><dd>{{ product.ingredients || ('::Catalog:Unavailable' | abpLocalization) }}</dd></div>
-        <div><dt>{{ '::Catalog:Allergens' | abpLocalization }}</dt><dd>{{ product.allergens || ('::Catalog:Unavailable' | abpLocalization) }}</dd></div>
+        <div><dt>{{ '::Catalog:Allergens' | abpLocalization }}</dt><dd>{{ product.allergens?.join(', ') || product.allergensText || ('::Catalog:Unavailable' | abpLocalization) }}</dd></div>
         <div><dt>{{ '::Catalog:NutriScore' | abpLocalization }}</dt><dd>{{ product.nutriScore || ('::Catalog:Unavailable' | abpLocalization) }}</dd></div>
         <div><dt>{{ '::Catalog:Nova' | abpLocalization }}</dt><dd>{{ product.novaGroup ?? ('::Catalog:Unavailable' | abpLocalization) }}</dd></div>
         <div><dt>{{ '::Catalog:Energy' | abpLocalization }}</dt><dd>{{ product.energyKcal100g ?? ('::Catalog:Unavailable' | abpLocalization) }}</dd></div>
@@ -129,4 +139,3 @@
     </section>
   }
 </main>
-

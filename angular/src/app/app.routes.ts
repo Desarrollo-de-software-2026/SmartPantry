@@ -35,9 +35,24 @@ export const APP_ROUTES: Routes = [
     canActivate: [authGuard],
   },
   {
+    path: 'preferences',
+    loadComponent: () => import('./settings/preferences.component').then(c => c.PreferencesComponent),
+    canActivate: [authGuard],
+  },
+  {
+    path: 'profile/photo',
+    loadComponent: () => import('./settings/profile-picture.component').then(c => c.ProfilePictureComponent),
+    canActivate: [authGuard],
+  },
+  {
+    path: 'administration/metrics',
+    loadComponent: () => import('./administration/metrics.component').then(c => c.MetricsComponent),
+    canActivate: [authGuard, permissionGuard],
+    data: { requiredPolicy: 'SmartPantry.Administration' },
+  },
+  {
     path: 'catalogo',
     loadComponent: () => import('./catalogo/catalogo').then(c => c.Catalogo),
     canActivate: [authGuard],
   },
 ];
-

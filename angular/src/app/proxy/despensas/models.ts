@@ -15,6 +15,7 @@ export interface ItemDespensaDto extends EntityDto<string> {
   unidad?: string | null;
   fechaVencimiento?: string | null;
   estaConsumido?: boolean;
+  advertenciaVencimiento?: string | null;
   nota?: string | null;
   estaVencido?: boolean;
   proximoAVencer?: boolean;

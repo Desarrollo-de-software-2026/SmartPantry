@@ -20,19 +20,22 @@ public class OpenFoodFactsProductCatalogClient : IExternalProductCatalogClient
     private static readonly Uri SearchApiUri = new("https://search.openfoodfacts.org/search");
     private readonly HttpClient _httpClient;
     private readonly ILogger<OpenFoodFactsProductCatalogClient> _logger;
+    private readonly IExternalCatalogMetrics _metrics;
 
     public OpenFoodFactsProductCatalogClient(
         HttpClient httpClient,
-        ILogger<OpenFoodFactsProductCatalogClient> logger)
+        ILogger<OpenFoodFactsProductCatalogClient> logger,
+        IExternalCatalogMetrics metrics)
     {
         _httpClient = httpClient;
         _logger = logger;
+        _metrics = metrics;
     }
 
     public async Task<ExternalProductDto?> GetByBarcodeAsync(string barcode)
     {
         barcode = barcode.Trim();
-        const string fields = "code,product_name,product_name_es,brands,brands_hierarchy,categories,categories_hierarchy,quantity,image_front_url,ingredients_text,ingredients_text_es,allergens,nutriscore_grade,nova_group,nutriments";
+        const string fields = "code,product_name,product_name_es,brands,brands_hierarchy,categories,categories_hierarchy,quantity,image_front_url,ingredients_text,ingredients_text_es,allergens,allergens_tags,nutriscore_grade,nova_group,nutriments";
         var path = $"product/{Uri.EscapeDataString(barcode)}?fields={Uri.EscapeDataString(fields)}";
         var timer = Stopwatch.StartNew();
 
@@ -41,6 +44,7 @@ public class OpenFoodFactsProductCatalogClient : IExternalProductCatalogClient
             using var response = await _httpClient.GetAsync(path);
             if (response.StatusCode == HttpStatusCode.NotFound)
             {
+                _metrics.RecordNotFound(timer.Elapsed);
                 _logger.LogInformation(
                     "Consulta Open Food Facts por código finalizada en {ElapsedMs} ms. Encontrado: {Found}",
                     timer.ElapsedMilliseconds,
@@ -68,6 +72,7 @@ public class OpenFoodFactsProductCatalogClient : IExternalProductCatalogClient
             }
 
             var result = MapProduct(product);
+            _metrics.RecordSuccess(timer.Elapsed);
             _logger.LogInformation(
                 "Consulta Open Food Facts por código finalizada en {ElapsedMs} ms. Encontrado: {Found}",
                 timer.ElapsedMilliseconds,
@@ -76,6 +81,7 @@ public class OpenFoodFactsProductCatalogClient : IExternalProductCatalogClient
         }
         catch (Exception exception)
         {
+            _metrics.RecordError(timer.Elapsed, exception.GetType().Name);
             _logger.LogWarning(
                 "Falló la consulta Open Food Facts por código después de {ElapsedMs} ms. Tipo: {FailureType}; estado HTTP: {StatusCode}.",
                 timer.ElapsedMilliseconds,
@@ -108,7 +114,7 @@ public class OpenFoodFactsProductCatalogClient : IExternalProductCatalogClient
             {
                 "code", "product_name", "product_name_es", "brands", "brands_hierarchy",
                 "categories", "categories_hierarchy", "quantity",
-                "image_front_url", "ingredients_text", "ingredients_text_es", "allergens",
+                "image_front_url", "ingredients_text", "ingredients_text_es", "allergens", "allergens_tags",
                 "nutriscore_grade", "nova_group", "nutriments"
             }
         };
@@ -164,6 +170,7 @@ public class OpenFoodFactsProductCatalogClient : IExternalProductCatalogClient
                 .Take(pageSize)
                 .ToList();
 
+            _metrics.RecordSuccess(timer.Elapsed);
             _logger.LogInformation(
                 "Búsqueda Open Food Facts finalizada en {ElapsedMs} ms. Resultados devueltos: {ResultCount}",
                 timer.ElapsedMilliseconds,
@@ -172,6 +179,7 @@ public class OpenFoodFactsProductCatalogClient : IExternalProductCatalogClient
         }
         catch (Exception exception)
         {
+            _metrics.RecordError(timer.Elapsed, exception.GetType().Name);
             _logger.LogWarning(
                 "Falló la búsqueda Open Food Facts después de {ElapsedMs} ms. Tipo: {FailureType}; estado HTTP: {StatusCode}.",
                 timer.ElapsedMilliseconds,
@@ -192,7 +200,10 @@ public class OpenFoodFactsProductCatalogClient : IExternalProductCatalogClient
             Quantity = GetText(product, "quantity"),
             ImageUrl = GetText(product, "image_front_url"),
             Ingredients = GetText(product, "ingredients_text_es", "ingredients_text"),
-            Allergens = GetText(product, "allergens"),
+            IngredientsText = GetText(product, "ingredients_text_es", "ingredients_text"),
+            AllergensText = GetText(product, "allergens"),
+            AllergenTags = GetText(product, "allergens_tags")?.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).ToList() ?? new List<string>(),
+            Allergens = (GetText(product, "allergens_tags")?.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries) ?? Array.Empty<string>()).Concat((GetText(product, "allergens") ?? string.Empty).Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)).Distinct(StringComparer.OrdinalIgnoreCase).ToList(),
             NutriScore = GetText(product, "nutriscore_grade"),
             NovaGroup = GetInteger(product, "nova_group"),
             EnergyKcal100g = GetNutrient(product, "energy-kcal_100g"),
@@ -221,7 +232,7 @@ public class OpenFoodFactsProductCatalogClient : IExternalProductCatalogClient
         if (!string.IsNullOrWhiteSpace(product.Category)) score++;
         if (!string.IsNullOrWhiteSpace(product.Quantity)) score++;
         if (!string.IsNullOrWhiteSpace(product.Ingredients)) score++;
-        if (!string.IsNullOrWhiteSpace(product.Allergens)) score++;
+        if (product.Allergens is { Count: > 0 }) score++;
         if (!string.IsNullOrWhiteSpace(product.NutriScore)) score++;
         if (product.NovaGroup.HasValue) score++;
         if (product.EnergyKcal100g.HasValue) score++;

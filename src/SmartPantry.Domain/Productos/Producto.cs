@@ -70,7 +70,7 @@ public class Producto : AuditedAggregateRoot<Guid>
         var normalized = string.IsNullOrWhiteSpace(value) ? null : value.Trim();
         if (normalized?.Length > maxLength)
         {
-            throw new ArgumentException($"{parameterName} no puede superar {maxLength} caracteres.", parameterName);
+            normalized = normalized[..maxLength].TrimEnd();
         }
 
         return normalized;

@@ -217,6 +217,234 @@ describe('Pantry component', () => {
 
     expect(service.delete).toHaveBeenCalledWith('item-1', { skipHandleError: true });
   });
+
+  // ---------- Reintentar ----------
+
+  it('retry asks the list service to reload', () => {
+    component.retry();
+
+    expect(listService.get).toHaveBeenCalledOnce();
+  });
+
+  // ---------- Validación ----------
+
+  it('does not send the add request when no product is selected', () => {
+    component.addForm.setValue({
+      idProducto: '',
+      cantidad: null,
+      unidad: '',
+      fechaVencimiento: '',
+      nota: '',
+    });
+
+    component.saveNewItem();
+
+    expect(component.addForm.controls.idProducto.hasError('required')).toBe(true);
+    expect(service.create).not.toHaveBeenCalled();
+  });
+
+  it('does not send the add request when there is a quantity without a unit', () => {
+    component.addForm.setValue({
+      idProducto: 'product-1',
+      cantidad: 2,
+      unidad: '',
+      fechaVencimiento: '',
+      nota: '',
+    });
+
+    component.saveNewItem();
+
+    expect(component.addForm.hasError('quantityUnitPair')).toBe(true);
+    expect(service.create).not.toHaveBeenCalled();
+  });
+
+  it('does not send the add request when there is a unit without a quantity', () => {
+    component.addForm.setValue({
+      idProducto: 'product-1',
+      cantidad: null,
+      unidad: 'kg',
+      fechaVencimiento: '',
+      nota: '',
+    });
+
+    component.saveNewItem();
+
+    expect(component.addForm.hasError('quantityUnitPair')).toBe(true);
+    expect(service.create).not.toHaveBeenCalled();
+  });
+
+  it('does not send the add request when the expiry date does not exist', () => {
+    component.addForm.setValue({
+      idProducto: 'product-1',
+      cantidad: null,
+      unidad: '',
+      fechaVencimiento: '2026-02-31',
+      nota: '',
+    });
+
+    component.saveNewItem();
+
+    expect(component.addForm.controls.fechaVencimiento.hasError('invalidDate')).toBe(true);
+    expect(service.create).not.toHaveBeenCalled();
+  });
+
+  it('does not call update when the edit form has a quantity without a unit', () => {
+    component.editingItem.set({ id: 'item-1' } as ItemDespensaDto);
+    component.editForm.setValue({ cantidad: 2, unidad: '', fechaVencimiento: '', nota: '' });
+
+    component.saveEdit();
+
+    expect(component.editForm.hasError('quantityUnitPair')).toBe(true);
+    expect(service.update).not.toHaveBeenCalled();
+  });
+
+  it('sends null optional fields when only the product is chosen', () => {
+    component.addForm.setValue({
+      idProducto: 'product-1',
+      cantidad: null,
+      unidad: '',
+      fechaVencimiento: '',
+      nota: '',
+    });
+
+    component.saveNewItem();
+
+    expect(service.create).toHaveBeenCalledWith({
+      idProducto: 'product-1',
+      cantidad: null,
+      unidad: null,
+      fechaVencimiento: null,
+      nota: null,
+    }, { skipHandleError: true });
+  });
+
+  // ---------- Cancelación sin llamada al servidor ----------
+
+  it('closing the add form does not call the server', () => {
+    component.addOpen.set(true);
+
+    component.closeAdd();
+
+    expect(component.addOpen()).toBe(false);
+    expect(service.create).not.toHaveBeenCalled();
+  });
+
+  it('closing the edit form does not call the server', () => {
+    component.editingItem.set({ id: 'item-1' } as ItemDespensaDto);
+    component.editOpen.set(true);
+
+    component.closeEdit();
+
+    expect(component.editOpen()).toBe(false);
+    expect(service.update).not.toHaveBeenCalled();
+  });
+
+  it('cannot close the add form while a save is in progress', () => {
+    component.addOpen.set(true);
+    component.adding.set(true);
+
+    component.closeAdd();
+
+    expect(component.addOpen()).toBe(true);
+  });
+
+  it('does not send a second add request while one is in progress', () => {
+    component.addForm.setValue({
+      idProducto: 'product-1',
+      cantidad: null,
+      unidad: '',
+      fechaVencimiento: '',
+      nota: '',
+    });
+    component.adding.set(true);
+
+    component.saveNewItem();
+
+    expect(service.create).not.toHaveBeenCalled();
+  });
+
+  it('ignores a consume request while another action is pending', () => {
+    component.pendingItemId.set('item-2');
+
+    component.markConsumed({ id: 'item-1', estaConsumido: false } as ItemDespensaDto);
+
+    expect(service.markAsConsumed).not.toHaveBeenCalled();
+  });
+
+  // ---------- Productos guardados ----------
+
+  it('loads the saved products when the add form opens', () => {
+    productoService.getList.mockReturnValue(
+      of({ items: [{ id: 'product-1', nombre: 'Arroz' }], totalCount: 1 }),
+    );
+
+    component.openAdd();
+
+    expect(productoService.getList).toHaveBeenCalledWith(
+      { skipCount: 0, maxResultCount: 100, sorting: 'nombre' },
+      { skipHandleError: true },
+    );
+    expect(component.addOpen()).toBe(true);
+    expect(component.savedProducts().length).toBe(1);
+    expect(component.loadingSavedProducts()).toBe(false);
+  });
+
+  it('shows an error when the saved products cannot be loaded', () => {
+    productoService.getList.mockReturnValue(throwError(() => new Error('server detail')));
+
+    component.openAdd();
+
+    expect(component.addError()).toBe('::Pantry:ActionError');
+    expect(component.loadingSavedProducts()).toBe(false);
+  });
+
+  // ---------- Errores del servidor ----------
+
+  it('keeps the edit form open and shows an error when the update fails', () => {
+    service.update.mockReturnValue(throwError(() => new Error('server detail')));
+    component.editingItem.set({ id: 'item-1' } as ItemDespensaDto);
+    component.editOpen.set(true);
+    component.editForm.setValue({ cantidad: 2, unidad: 'kg', fechaVencimiento: '', nota: '' });
+
+    component.saveEdit();
+
+    expect(component.editOpen()).toBe(true);
+    expect(component.saving()).toBe(false);
+    expect(component.editError()).toBe('::Pantry:ActionError');
+    expect(listService.get).not.toHaveBeenCalled();
+  });
+
+  it('shows an error and does not reload when marking as consumed fails', () => {
+    service.markAsConsumed.mockReturnValue(throwError(() => new Error('server detail')));
+
+    component.markConsumed({ id: 'item-1', estaConsumido: false } as ItemDespensaDto);
+
+    expect(component.actionError()).toBe('::Pantry:ActionError');
+    expect(component.pendingItemId()).toBeNull();
+    expect(listService.get).not.toHaveBeenCalled();
+  });
+
+  it('refreshes the list after a confirmed delete succeeds', () => {
+    confirmation.warn.mockReturnValue(of(Confirmation.Status.confirm));
+
+    component.confirmDelete({ id: 'item-1' } as ItemDespensaDto);
+
+    expect(component.pendingItemId()).toBeNull();
+    expect(listService.get).toHaveBeenCalledOnce();
+  });
+
+  it('shows an error when a confirmed delete fails', () => {
+    confirmation.warn.mockReturnValue(of(Confirmation.Status.confirm));
+    service.delete.mockReturnValue(throwError(() => new Error('server detail')));
+
+    component.confirmDelete({ id: 'item-1' } as ItemDespensaDto);
+
+    expect(component.actionError()).toBe('::Pantry:ActionError');
+    expect(component.pendingItemId()).toBeNull();
+    expect(listService.get).not.toHaveBeenCalled();
+  });
+
+
 });
 
 describe('Pantry date display', () => {

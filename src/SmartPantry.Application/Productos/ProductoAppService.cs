@@ -26,6 +26,7 @@ public class ProductoAppService : CrudAppService<
     IProductoAppService
 {
     private readonly IExternalProductCatalogClient? _externalProductCatalogClient;
+    private readonly ExternalProductPreferenceMatcher? _preferenceMatcher;
 
     protected override async Task<IQueryable<Producto>> CreateFilteredQueryAsync(
         GetProductosInput input)
@@ -65,6 +66,15 @@ public class ProductoAppService : CrudAppService<
         _externalProductCatalogClient = externalProductCatalogClient;
     }
 
+    public ProductoAppService(
+        IRepository<Producto, Guid> repository,
+        IExternalProductCatalogClient externalProductCatalogClient,
+        ExternalProductPreferenceMatcher preferenceMatcher) : base(repository)
+    {
+        _externalProductCatalogClient = externalProductCatalogClient;
+        _preferenceMatcher = preferenceMatcher;
+    }
+
     public override async Task DeleteAsync(Guid id)
     {
         var product = await GetEntityByIdAsync(id);
@@ -85,6 +95,8 @@ public class ProductoAppService : CrudAppService<
             () => GetExternalClient().GetByBarcodeAsync(input.Barcode.Trim()));
         if (product != null)
         {
+            if (_preferenceMatcher != null && CurrentUser.Id.HasValue)
+                await _preferenceMatcher.ApplyAsync(CurrentUser.Id.Value, product);
             product.IsAlreadySaved = await Repository.AnyAsync(
                 savedProduct => savedProduct.CodigoBarras == product.Code
                     && savedProduct.CreatorId == CurrentUser.Id);
@@ -109,6 +121,8 @@ public class ProductoAppService : CrudAppService<
             GetExternalClient().SearchAsync(query, input.Page, input.PageSize));
         foreach (var product in result.Items)
         {
+            if (_preferenceMatcher != null && CurrentUser.Id.HasValue)
+                await _preferenceMatcher.ApplyAsync(CurrentUser.Id.Value, product);
             product.IsAlreadySaved = await Repository.AnyAsync(
                 savedProduct => savedProduct.CodigoBarras == product.Code
                     && savedProduct.CreatorId == CurrentUser.Id);
