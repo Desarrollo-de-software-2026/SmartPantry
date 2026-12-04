@@ -12,6 +12,7 @@ Repositorio del Trabajo Práctico Integrador de Desarrollo de Software 2026.
 
 - Visual Studio 2022 o 2026 con Desarrollo de ASP.NET y web.
 - Node.js 24.15.0 o superior.
+- .NET SDK 10.
 - Yarn 1.22.x, SQL Server Developer o Express.
 - SQL Server Management Studio (SSMS).
 - ABP Studio.
@@ -19,13 +20,29 @@ Repositorio del Trabajo Práctico Integrador de Desarrollo de Software 2026.
 
 ## Configuración local
 
-Configurar la cadena de conexión en los siguientes archivos:
- 
+Las cadenas de conexión locales están en el `appsettings.json` de cada proyecto
+y no llevan credenciales (autenticación integrada de Windows):
+
 - `src/SmartPantry.DbMigrator/appsettings.json`
 - `src/SmartPantry.HttpApi.Host/appsettings.json`
 
-Cadena utilizada: 
-Server=(localdb)\MSSQLLocalDB;Database=SmartPantry;Trusted_Connection=True
+Cadena utilizada (debe ser la misma en ambos):
+
+```
+Server=(LocalDb)\MSSQLLocalDB;Database=SmartPantry;Trusted_Connection=True;TrustServerCertificate=True
+```
+
+### Secretos
+
+Los secretos reales no se versionan. Se cargan desde
+`src/SmartPantry.HttpApi.Host/appsettings.secrets.json` (ignorado por git):
+
+```json
+{
+  "StringEncryption": { "DefaultPassPhrase": "<valor>" },
+  "AuthServer": { "CertificatePassPhrase": "<valor>" }
+}
+```
 
 ## Puesta en marcha
 
@@ -68,6 +85,34 @@ Los ítems marcados como consumidos se conservan en la despensa como historial y
 ## Localización y errores de la interfaz (TP 10, bloque 7)
 
 Los textos de la pantalla y del menú «Mi despensa» usan claves del recurso `SmartPantry` con traducciones en español e inglés. El componente presenta errores de carga, edición y acciones con mensajes localizados y ofrece reintentar la carga. En esas solicitudes se usa `skipHandleError` para que el componente muestre el estado o mensaje contextual sin duplicarlo con el aviso genérico de ABP. Los detalles técnicos y mensajes internos del servidor no se exponen en la interfaz.
+
+## Pruebas
+
+Desde la raíz del repositorio:
+
+```
+dotnet test SmartPantry.slnx
+```
+
+Incluye tests unitarios del dominio y de la aplicación (con un mock de
+`IExternalProductCatalogClient`), de integración con EF Core y SQLite en memoria,
+y de seguridad HTTP (sin token, usuario común, administrador y propiedad de los
+datos). La suite no usa internet.
+
+Frontend, desde la carpeta `angular`:
+
+```
+yarn test
+```
+
+Los tests de integración con SQLite no comprueban las migraciones de SQL Server:
+eso se verifica corriendo `DbMigrator` contra una base vacía.
+
+## Integración continua
+
+El workflow `.github/workflows/ci.yml` compila y prueba backend y frontend en cada
+push y pull request. El resultado se ve en la pestaña *Actions* del repositorio.
+No usa secretos ni los imprime en los logs.
 
 ## Verificación
 
@@ -114,10 +159,9 @@ In the production environment, you need to use a production signing certificate.
 To generate a signing certificate, you can use the following command:
 
 ```bash
-dotnet dev-certs https -v -ep openiddict.pfx -p 70633738-5a0a-49cb-9963-8659ff2f8e88
+dotnet dev-certs https -v -ep openiddict.pfx -p <contraseña>
 ```
 
-> `70633738-5a0a-49cb-9963-8659ff2f8e88` is the password of the certificate, you can change it to any password you want.
 
 It is recommended to use **two** RSA certificates, distinct from the certificate(s) used for HTTPS: one for encryption, one for signing.
 
