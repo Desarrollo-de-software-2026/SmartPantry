@@ -83,7 +83,12 @@ public class ProductoAppService_Catalogo_Tests
     public async Task Guardar_dos_veces_el_mismo_codigo_no_duplica_el_producto()
     {
         _catalogo.GetByBarcodeAsync("7790000000001")
-            .Returns(new ExternalProductDto { Code = "7790000000001", Name = "Fideos" });
+            .Returns(new ExternalProductDto
+            {
+                Code = "7790000000001",
+                Name = "Fideos",
+                IngredientsText = "Harina de trigo y agua"
+            });
         var input = new GetExternalProductInput { Barcode = "7790000000001" };
 
         var primero = await Servicio.SaveExternalAsync(input);
@@ -92,5 +97,8 @@ public class ProductoAppService_Catalogo_Tests
         primero.YaExistia.ShouldBeFalse();
         segundo.YaExistia.ShouldBeTrue();
         segundo.Producto.Id.ShouldBe(primero.Producto.Id);
+        primero.PreferenceDataAvailable.ShouldBeTrue();
+        segundo.PreferenceDataAvailable.ShouldBeTrue();
+        primero.MatchedPreferences.ShouldBeEmpty();
     }
 }

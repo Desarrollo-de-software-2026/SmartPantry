@@ -17,6 +17,9 @@ public class ItemDespensaDto : EntityDto<Guid>
     public string? Nota { get; set; }
     public bool EstaVencido { get; set; }
     public bool ProximoAVencer { get; set; }
+    // Se informa solo en la respuesta de creación; el catálogo interno no almacena ingredientes.
+    public bool? PreferenceDataAvailable { get; set; }
+    public List<string>? MatchedPreferences { get; set; }
 }
 
 public class CreateItemDespensaDto : IValidatableObject

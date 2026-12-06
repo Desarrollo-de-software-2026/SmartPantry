@@ -135,6 +135,17 @@ public class ProductoAppService : CrudAppService<
         GetExternalProductInput input)
     {
         var barcode = input.Barcode.Trim();
+        var externalProduct = await CallExternalAsync(
+            () => GetExternalClient().GetByBarcodeAsync(barcode));
+        if (externalProduct == null)
+        {
+            throw new UserFriendlyException(
+                "No se encontró ese producto en el catálogo externo.");
+        }
+
+        if (_preferenceMatcher != null && CurrentUser.Id.HasValue)
+            await _preferenceMatcher.ApplyAsync(CurrentUser.Id.Value, externalProduct);
+
         var existing = await Repository.FirstOrDefaultAsync(
             product => product.CodigoBarras == barcode
                 && product.CreatorId == CurrentUser.Id);
@@ -144,16 +155,10 @@ public class ProductoAppService : CrudAppService<
             return new SaveExternalProductResultDto
             {
                 Producto = ObjectMapper.Map<Producto, ProductoDto>(existing),
-                YaExistia = true
+                YaExistia = true,
+                PreferenceDataAvailable = externalProduct.PreferenceDataAvailable,
+                MatchedPreferences = externalProduct.MatchedPreferences
             };
-        }
-
-        var externalProduct = await CallExternalAsync(
-            () => GetExternalClient().GetByBarcodeAsync(barcode));
-        if (externalProduct == null)
-        {
-            throw new UserFriendlyException(
-                "No se encontró ese producto en el catálogo externo.");
         }
 
         if (string.IsNullOrWhiteSpace(externalProduct.Name))
@@ -175,7 +180,9 @@ public class ProductoAppService : CrudAppService<
         return new SaveExternalProductResultDto
         {
             Producto = ObjectMapper.Map<Producto, ProductoDto>(product),
-            YaExistia = false
+            YaExistia = false,
+            PreferenceDataAvailable = externalProduct.PreferenceDataAvailable,
+            MatchedPreferences = externalProduct.MatchedPreferences
         };
     }
 

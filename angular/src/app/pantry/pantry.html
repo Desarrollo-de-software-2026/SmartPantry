@@ -15,6 +15,19 @@
     {{ '::Pantry:AlertDisclaimer' | abpLocalization }}
   </div>
 
+  @if (lastAddedPreferenceCheck(); as preferenceCheck) {
+    @if (preferenceCheck.matchedPreferences?.length) {
+      <div class="alert alert-warning" role="alert">
+        <strong>{{ '::Catalog:PreferenceWarning' | abpLocalization }}</strong>
+        {{ preferenceCheck.matchedPreferences?.join(', ') }}
+      </div>
+    } @else if (preferenceCheck.preferenceDataAvailable === false) {
+      <div class="alert alert-secondary" role="status">{{ '::Catalog:NoPreferenceData' | abpLocalization }}</div>
+    } @else if (preferenceCheck.preferenceDataAvailable) {
+      <div class="alert alert-info" role="status">{{ '::Catalog:NoPreferenceMatch' | abpLocalization }}</div>
+    }
+  }
+
   @if (itemsResource.isLoading()) {
   <section class="pantry-state" role="status" aria-live="polite">
     <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>

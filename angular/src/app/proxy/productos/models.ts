@@ -14,6 +14,8 @@ export interface GetProductosInput extends PagedAndSortedResultRequestDto { filt
 export interface ProductoDto extends AuditedEntityDto<string> {
   nombre?: string; marca?: string | null; categoria?: string | null; urlImagen?: string | null; codigoBarras?: string | null;
 }
-export interface SaveExternalProductResultDto { producto?: ProductoDto; yaExistia?: boolean; }
+export interface SaveExternalProductResultDto {
+  producto?: ProductoDto; yaExistia?: boolean; preferenceDataAvailable?: boolean; matchedPreferences?: string[];
+}
 export interface SearchExternalProductsInput { query: string; page?: number; pageSize?: number; }
 export interface UpdateProductoDto { nombre?: string; marca?: string | null; categoria?: string | null; urlImagen?: string | null; }

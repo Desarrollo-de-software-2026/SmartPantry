@@ -79,6 +79,7 @@ export class Pantry {
   readonly loadingSavedProducts = signal(false);
   readonly savedProducts = signal<ProductoDto[]>([]);
   readonly addError = signal<string | null>(null);
+  readonly lastAddedPreferenceCheck = signal<ItemDespensaDto | null>(null);
 
   readonly addForm = this.formBuilder.group(
     {
@@ -124,6 +125,7 @@ export class Pantry {
 
   openAdd(): void {
     this.addError.set(null);
+    this.lastAddedPreferenceCheck.set(null);
     this.addForm.reset({
       idProducto: '',
       cantidad: null,
@@ -174,7 +176,8 @@ export class Pantry {
       fechaVencimiento: value.fechaVencimiento || null,
       nota: value.nota?.trim() || null,
     }, { skipHandleError: true }).subscribe({
-      next: () => {
+      next: response => {
+        this.lastAddedPreferenceCheck.set(response);
         this.adding.set(false);
         this.addOpen.set(false);
         this.list.get();

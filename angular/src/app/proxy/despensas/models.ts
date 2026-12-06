@@ -19,6 +19,8 @@ export interface ItemDespensaDto extends EntityDto<string> {
   nota?: string | null;
   estaVencido?: boolean;
   proximoAVencer?: boolean;
+  preferenceDataAvailable?: boolean | null;
+  matchedPreferences?: string[] | null;
 }
 
 export interface UpdateItemDespensaDto {

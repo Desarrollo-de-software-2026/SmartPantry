@@ -214,7 +214,12 @@ export class Catalogo {
       next: result => {
         this.saveState.set(result.yaExistia ? 'already-saved' : 'saved');
         this.saveMessageKey.set(result.yaExistia ? '::Catalog:AlreadySaved' : '::Catalog:Saved');
-        this.selected.update(current => current ? { ...current, isAlreadySaved: true } : current);
+        this.selected.update(current => current ? {
+          ...current,
+          isAlreadySaved: true,
+          preferenceDataAvailable: result.preferenceDataAvailable,
+          matchedPreferences: result.matchedPreferences ?? [],
+        } : current);
         this.results.update(items => items.map(item => item.code === product.code
           ? { ...item, isAlreadySaved: true }
           : item));
