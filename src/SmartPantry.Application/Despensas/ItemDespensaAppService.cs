@@ -86,9 +86,69 @@ public class ItemDespensaAppService : ApplicationService, IItemDespensaAppServic
             ? warnings.ToDictionary(x => x.ItemDespensaId, x => x.TipoAdvertencia)
             : new Dictionary<Guid, string>();
         var diasAviso = await GetExpiryDaysAsync();
-        return new PagedResultDto<ItemDespensaDto>(
-            totalCount,
-            items.Select(x => MapItem(x, productNames.GetValueOrDefault(x.IdProducto), warningMap.GetValueOrDefault(x.Id), diasAviso)).ToList());
+        var resultItems = items
+            .Select(x => MapItem(
+                x,
+                productNames.GetValueOrDefault(x.IdProducto),
+                warningMap.GetValueOrDefault(x.Id),
+                diasAviso))
+            .ToList();
+
+        await EnrichPreferenceChecksAsync(userId, products, resultItems);
+
+        return new PagedResultDto<ItemDespensaDto>(totalCount, resultItems);
+    }
+
+    private async Task EnrichPreferenceChecksAsync(
+        Guid userId,
+        List<Producto> products,
+        List<ItemDespensaDto> items)
+    {
+        var catalogClient = _serviceProvider.GetService<IExternalProductCatalogClient>();
+        var preferenceMatcher = _serviceProvider.GetService<ExternalProductPreferenceMatcher>();
+
+        if (catalogClient == null || preferenceMatcher == null)
+        {
+            return;
+        }
+
+        var productsById = products.ToDictionary(product => product.Id);
+
+        foreach (var group in items.GroupBy(item => item.IdProducto))
+        {
+            if (!productsById.TryGetValue(group.Key, out var product) ||
+                string.IsNullOrWhiteSpace(product.CodigoBarras))
+            {
+                // Sin código no se puede consultar el catálogo. Mantener null comunica
+                // que no se verificó, sin afirmar que el proveedor carece de datos.
+                continue;
+            }
+
+            try
+            {
+                var externalProduct = await catalogClient.GetByBarcodeAsync(product.CodigoBarras);
+                if (externalProduct == null)
+                {
+                    continue;
+                }
+
+                await preferenceMatcher.ApplyAsync(userId, externalProduct);
+
+                foreach (var item in group)
+                {
+                    item.PreferenceDataAvailable = externalProduct.PreferenceDataAvailable;
+                    item.MatchedPreferences = externalProduct.MatchedPreferences.ToList();
+                }
+            }
+            catch (HttpRequestException)
+            {
+                // Dejar la comprobación sin valor evita presentar un fallo de red como ausencia de alérgenos.
+            }
+            catch (TaskCanceledException)
+            {
+                // Dejar la comprobación sin valor evita presentar una cancelación como ausencia de alérgenos.
+            }
+        }
     }
 
     public async Task<ItemDespensaDto> CreateAsync(CreateItemDespensaDto input)

@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, inject, Injector, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, Injector, signal } from '@angular/core';
 import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
 import { ListService, LocalizationPipe, PagedResultDto } from '@abp/ng.core';
@@ -79,7 +79,6 @@ export class Pantry {
   readonly loadingSavedProducts = signal(false);
   readonly savedProducts = signal<ProductoDto[]>([]);
   readonly addError = signal<string | null>(null);
-  readonly lastAddedPreferenceCheck = signal<ItemDespensaDto | null>(null);
 
   readonly addForm = this.formBuilder.group(
     {
@@ -107,6 +106,14 @@ export class Pantry {
     injector: this.injector,
   });
 
+  readonly preferenceReviewItems = computed(() =>
+    this.itemsResource.value().items.filter(
+      item =>
+        (item.matchedPreferences?.length ?? 0) > 0 ||
+        item.preferenceDataAvailable !== true,
+    ),
+  );
+
   retry(): void {
     this.list.get();
   }
@@ -125,7 +132,6 @@ export class Pantry {
 
   openAdd(): void {
     this.addError.set(null);
-    this.lastAddedPreferenceCheck.set(null);
     this.addForm.reset({
       idProducto: '',
       cantidad: null,
@@ -176,8 +182,7 @@ export class Pantry {
       fechaVencimiento: value.fechaVencimiento || null,
       nota: value.nota?.trim() || null,
     }, { skipHandleError: true }).subscribe({
-      next: response => {
-        this.lastAddedPreferenceCheck.set(response);
+      next: () => {
         this.adding.set(false);
         this.addOpen.set(false);
         this.list.get();
