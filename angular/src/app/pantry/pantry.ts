@@ -107,7 +107,7 @@ export class Pantry {
   });
 
   readonly preferenceReviewItems = computed(() =>
-    this.itemsResource.value().items.filter(
+    (this.itemsResource.value()?.items ?? []).filter(
       item =>
         (item.matchedPreferences?.length ?? 0) > 0 ||
         item.preferenceDataAvailable !== true,
