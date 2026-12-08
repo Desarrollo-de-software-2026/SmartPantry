@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, inject, Injector, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, Injector, signal } from '@angular/core';
 import { rxResource, toSignal } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
 import { ListService, LocalizationPipe, PagedResultDto } from '@abp/ng.core';
@@ -105,6 +105,14 @@ export class Pantry {
     defaultValue: { items: [], totalCount: 0 },
     injector: this.injector,
   });
+
+  readonly preferenceReviewItems = computed(() =>
+    (this.itemsResource.value()?.items ?? []).filter(
+      item =>
+        (item.matchedPreferences?.length ?? 0) > 0 ||
+        item.preferenceDataAvailable !== true,
+    ),
+  );
 
   retry(): void {
     this.list.get();

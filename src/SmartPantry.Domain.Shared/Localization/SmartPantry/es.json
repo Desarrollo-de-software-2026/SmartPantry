@@ -129,7 +129,7 @@
     "Catalog:Allergens": "Alérgenos publicados",
     "Catalog:NoPreferenceData": "El catálogo no informa ingredientes ni alérgenos para este producto; no se pudo realizar la comparación.",
     "Catalog:PreferenceWarning": "Revisá el producto: coincide con tus términos a vigilar:",
-    "Catalog:NoPreferenceMatch": "No encontramos coincidencias en los datos disponibles del catálogo.",
+    "Catalog:NoPreferenceMatch": "No encontramos en la información disponible ingredientes o alérgenos que coincidan con tus términos a vigilar.",
     "Catalog:Disclaimer": "La información depende de los datos publicados por terceros y no reemplaza la lectura del envase ni ofrece consejo médico.",
     "Menu:CatalogLookup": "Buscar producto",
     "Menu:ProfilePhoto": "Foto de perfil",
@@ -213,6 +213,7 @@
     "Pantry:LoadingSavedProducts": "Cargando productos guardados...",
     "Pantry:NoSavedProducts": "No hay productos guardados. Primero guardá un producto desde Catálogo.",
     "Pantry:SelectProduct": "Seleccioná un producto",
-    "Pantry:ProductRequired": "Seleccioná un producto."
+    "Pantry:ProductRequired": "Seleccioná un producto.",
+    "Pantry:AlertDisclaimer": "Las preferencias y alertas son orientativas: no constituyen un diagnóstico ni reemplazan la revisión del producto."
   }
 }

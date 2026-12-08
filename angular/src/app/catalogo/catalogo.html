@@ -11,6 +11,9 @@
   </nav>
 
   @if (activeTab() === 'external') {
+  <div class="alert alert-info mb-4" role="note">
+    {{ '::Catalog:Disclaimer' | abpLocalization }}
+  </div>
   <section class="catalog-search card p-3 p-md-4 mb-4">
     <div class="btn-group catalog-mode-tabs mb-3" role="group" [attr.aria-label]="'::Catalog:SearchMode' | abpLocalization">
       <button type="button" class="btn" [class.btn-primary]="mode() === 'text'" [class.btn-outline-primary]="mode() !== 'text'" (click)="setMode('text')">{{ '::Catalog:TextMode' | abpLocalization }}</button>

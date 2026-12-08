@@ -2,9 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.Linq;
+using System.Net.Http;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.DependencyInjection;
+using NSubstitute;
 using Shouldly;
 using SmartPantry.Despensa;
 using SmartPantry.Productos;
@@ -18,6 +20,13 @@ public class ItemDespensaAppService_Tests
     : SmartPantryApplicationTestBase<SmartPantryApplicationTestModule>
 {
     private static readonly Guid CurrentUserId = Guid.Parse("2e701e62-0953-4dd3-910b-dc6cc93ccb0d");
+    private readonly IExternalProductCatalogClient _catalog =
+        Substitute.For<IExternalProductCatalogClient>();
+
+    protected override void AfterAddApplication(IServiceCollection services)
+    {
+        services.AddSingleton(_catalog);
+    }
 
     [Fact]
     public void App_service_requires_authentication()
@@ -25,6 +34,21 @@ public class ItemDespensaAppService_Tests
         typeof(ItemDespensaAppService)
             .GetCustomAttributes(typeof(AuthorizeAttribute), inherit: true)
             .ShouldNotBeEmpty();
+    }
+
+    [Fact]
+    public async Task GetListAsync_returns_empty_when_user_has_no_pantry()
+    {
+        var service = ServiceProvider.GetRequiredService<ItemDespensaAppService>();
+
+        var result = await WithUnitOfWorkAsync(() => service.GetListAsync(new()
+        {
+            SkipCount = 0,
+            MaxResultCount = 100
+        }));
+
+        result.TotalCount.ShouldBe(0);
+        result.Items.ShouldBeEmpty();
     }
 
     [Fact]
@@ -51,6 +75,134 @@ public class ItemDespensaAppService_Tests
         secondPage.Items[0].Id.ShouldNotBe(firstPage.Items[0].Id);
         firstPage.Items.Any(x => x.Id == data.OtherUserItemId).ShouldBeFalse();
         secondPage.Items.Any(x => x.Id == data.OtherUserItemId).ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task GetListAsync_adds_preference_data_from_external_catalog()
+    {
+        var data = await SeedAsync();
+        var itemRepository = ServiceProvider.GetRequiredService<IRepository<ItemDespensa, Guid>>();
+        var productRepository = ServiceProvider.GetRequiredService<IRepository<Producto, Guid>>();
+        var ownedItem = await itemRepository.GetAsync(data.OwnedItemId);
+        const string barcode = "7790000000002";
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var product = await productRepository.GetAsync(ownedItem.IdProducto);
+            product.EstablecerCodigoBarras(barcode);
+            await productRepository.UpdateAsync(product, autoSave: true);
+        });
+
+        _catalog.GetByBarcodeAsync(barcode).Returns(new ExternalProductDto
+        {
+            Code = barcode,
+            Name = "Producto de prueba",
+            IngredientsText = "Agua y azúcar"
+        });
+
+        var service = ServiceProvider.GetRequiredService<ItemDespensaAppService>();
+        var result = await WithUnitOfWorkAsync(() => service.GetListAsync(new()
+        {
+            SkipCount = 0,
+            MaxResultCount = 100
+        }));
+
+        var listedItem = result.Items.Single(item => item.Id == data.OwnedItemId);
+        listedItem.PreferenceDataAvailable.ShouldBe(true);
+        listedItem.MatchedPreferences.ShouldNotBeNull();
+    }
+
+    [Fact]
+    public async Task GetListAsync_keeps_items_when_external_catalog_times_out()
+    {
+        var data = await SeedAsync();
+        var itemRepository = ServiceProvider.GetRequiredService<IRepository<ItemDespensa, Guid>>();
+        var productRepository = ServiceProvider.GetRequiredService<IRepository<Producto, Guid>>();
+        var ownedItem = await itemRepository.GetAsync(data.OwnedItemId);
+        const string barcode = "7790000000003";
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var product = await productRepository.GetAsync(ownedItem.IdProducto);
+            product.EstablecerCodigoBarras(barcode);
+            await productRepository.UpdateAsync(product, autoSave: true);
+        });
+
+        _catalog.GetByBarcodeAsync(barcode)
+            .Returns<Task<ExternalProductDto?>>(_ => throw new TaskCanceledException());
+
+        var service = ServiceProvider.GetRequiredService<ItemDespensaAppService>();
+        var result = await WithUnitOfWorkAsync(() => service.GetListAsync(new()
+        {
+            SkipCount = 0,
+            MaxResultCount = 100
+        }));
+
+        result.Items.Any(item => item.Id == data.OwnedItemId).ShouldBeTrue();
+        result.Items.Single(item => item.Id == data.OwnedItemId)
+            .PreferenceDataAvailable.ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task GetListAsync_leaves_preference_check_unavailable_when_catalog_has_no_product()
+    {
+        var data = await SeedAsync();
+        var itemRepository = ServiceProvider.GetRequiredService<IRepository<ItemDespensa, Guid>>();
+        var productRepository = ServiceProvider.GetRequiredService<IRepository<Producto, Guid>>();
+        var ownedItem = await itemRepository.GetAsync(data.OwnedItemId);
+        const string barcode = "7790000000004";
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var product = await productRepository.GetAsync(ownedItem.IdProducto);
+            product.EstablecerCodigoBarras(barcode);
+            await productRepository.UpdateAsync(product, autoSave: true);
+        });
+
+        _catalog.GetByBarcodeAsync(barcode)
+            .Returns(Task.FromResult<ExternalProductDto?>(null));
+
+        var service = ServiceProvider.GetRequiredService<ItemDespensaAppService>();
+        var result = await WithUnitOfWorkAsync(() => service.GetListAsync(new()
+        {
+            SkipCount = 0,
+            MaxResultCount = 100
+        }));
+
+        result.Items.Single(item => item.Id == data.OwnedItemId)
+            .PreferenceDataAvailable.ShouldBeNull();
+        await _catalog.Received(1).GetByBarcodeAsync(barcode);
+    }
+
+    [Fact]
+    public async Task GetListAsync_keeps_items_when_external_catalog_request_fails()
+    {
+        var data = await SeedAsync();
+        var itemRepository = ServiceProvider.GetRequiredService<IRepository<ItemDespensa, Guid>>();
+        var productRepository = ServiceProvider.GetRequiredService<IRepository<Producto, Guid>>();
+        var ownedItem = await itemRepository.GetAsync(data.OwnedItemId);
+        const string barcode = "7790000000005";
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var product = await productRepository.GetAsync(ownedItem.IdProducto);
+            product.EstablecerCodigoBarras(barcode);
+            await productRepository.UpdateAsync(product, autoSave: true);
+        });
+
+        _catalog.GetByBarcodeAsync(barcode)
+            .Returns<Task<ExternalProductDto?>>(_ => throw new HttpRequestException());
+
+        var service = ServiceProvider.GetRequiredService<ItemDespensaAppService>();
+        var result = await WithUnitOfWorkAsync(() => service.GetListAsync(new()
+        {
+            SkipCount = 0,
+            MaxResultCount = 100
+        }));
+
+        result.Items.Any(item => item.Id == data.OwnedItemId).ShouldBeTrue();
+        result.Items.Single(item => item.Id == data.OwnedItemId)
+            .PreferenceDataAvailable.ShouldBeNull();
     }
 
     [Fact]
@@ -88,6 +240,40 @@ public class ItemDespensaAppService_Tests
             }));
 
         list.Items.Any(item => item.Id == created.Id).ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task CreateAsync_returns_preference_check_when_external_product_data_exists()
+    {
+        var data = await SeedAsync();
+        var itemRepository = ServiceProvider.GetRequiredService<IRepository<ItemDespensa, Guid>>();
+        var productRepository = ServiceProvider.GetRequiredService<IRepository<Producto, Guid>>();
+        var ownedItem = await itemRepository.GetAsync(data.OwnedItemId);
+        const string barcode = "7790000000001";
+
+        await WithUnitOfWorkAsync(async () =>
+        {
+            var product = await productRepository.GetAsync(ownedItem.IdProducto);
+            product.EstablecerCodigoBarras(barcode);
+            await productRepository.UpdateAsync(product, autoSave: true);
+        });
+
+        _catalog.GetByBarcodeAsync(barcode).Returns(new ExternalProductDto
+        {
+            Code = barcode,
+            Name = "Producto de prueba",
+            IngredientsText = "Azúcar, cacao y agua"
+        });
+
+        var service = ServiceProvider.GetRequiredService<ItemDespensaAppService>();
+        var created = await WithUnitOfWorkAsync(() => service.CreateAsync(new CreateItemDespensaDto
+        {
+            IdProducto = ownedItem.IdProducto
+        }));
+
+        created.PreferenceDataAvailable.ShouldBe(true);
+        created.MatchedPreferences.ShouldNotBeNull();
+        await _catalog.Received(1).GetByBarcodeAsync(barcode);
     }
 
     [Fact]

@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Net.Http;
 using System.Text.Json;
+using Microsoft.Extensions.DependencyInjection;
 using SmartPantry.Preferencias;
 using Volo.Abp.SettingManagement;
 using System.Threading.Tasks;
@@ -31,12 +33,14 @@ public class ItemDespensaAppService : ApplicationService, IItemDespensaAppServic
     private readonly IRepository<Producto, Guid> _productoRepository;
     private readonly IRepository<AdvertenciaVencimiento, Guid> _advertenciaRepository;
     private readonly ISettingManager? _settingManager;
+    private readonly IServiceProvider _serviceProvider;
 
     public ItemDespensaAppService(
         IRepository<Despensa, Guid> despensaRepository,
         IRepository<ItemDespensa, Guid> itemRepository,
         IRepository<Producto, Guid> productoRepository,
         IRepository<AdvertenciaVencimiento, Guid> advertenciaRepository,
+        IServiceProvider serviceProvider,
         ISettingManager? settingManager = null)
     {
         _despensaRepository = despensaRepository;
@@ -44,6 +48,7 @@ public class ItemDespensaAppService : ApplicationService, IItemDespensaAppServic
         _productoRepository = productoRepository;
         _advertenciaRepository = advertenciaRepository;
         _settingManager = settingManager;
+        _serviceProvider = serviceProvider;
     }
 
     public async Task<PagedResultDto<ItemDespensaDto>> GetListAsync(PagedAndSortedResultRequestDto input)
@@ -81,9 +86,69 @@ public class ItemDespensaAppService : ApplicationService, IItemDespensaAppServic
             ? warnings.ToDictionary(x => x.ItemDespensaId, x => x.TipoAdvertencia)
             : new Dictionary<Guid, string>();
         var diasAviso = await GetExpiryDaysAsync();
-        return new PagedResultDto<ItemDespensaDto>(
-            totalCount,
-            items.Select(x => MapItem(x, productNames.GetValueOrDefault(x.IdProducto), warningMap.GetValueOrDefault(x.Id), diasAviso)).ToList());
+        var resultItems = items
+            .Select(x => MapItem(
+                x,
+                productNames.GetValueOrDefault(x.IdProducto),
+                warningMap.GetValueOrDefault(x.Id),
+                diasAviso))
+            .ToList();
+
+        await EnrichPreferenceChecksAsync(userId, products, resultItems);
+
+        return new PagedResultDto<ItemDespensaDto>(totalCount, resultItems);
+    }
+
+    private async Task EnrichPreferenceChecksAsync(
+        Guid userId,
+        List<Producto> products,
+        List<ItemDespensaDto> items)
+    {
+        var catalogClient = _serviceProvider.GetService<IExternalProductCatalogClient>();
+        var preferenceMatcher = _serviceProvider.GetService<ExternalProductPreferenceMatcher>();
+
+        if (catalogClient == null || preferenceMatcher == null)
+        {
+            return;
+        }
+
+        var productsById = products.ToDictionary(product => product.Id);
+
+        foreach (var group in items.GroupBy(item => item.IdProducto))
+        {
+            if (!productsById.TryGetValue(group.Key, out var product) ||
+                string.IsNullOrWhiteSpace(product.CodigoBarras))
+            {
+                // Sin código no se puede consultar el catálogo. Mantener null comunica
+                // que no se verificó, sin afirmar que el proveedor carece de datos.
+                continue;
+            }
+
+            try
+            {
+                var externalProduct = await catalogClient.GetByBarcodeAsync(product.CodigoBarras);
+                if (externalProduct == null)
+                {
+                    continue;
+                }
+
+                await preferenceMatcher.ApplyAsync(userId, externalProduct);
+
+                foreach (var item in group)
+                {
+                    item.PreferenceDataAvailable = externalProduct.PreferenceDataAvailable;
+                    item.MatchedPreferences = externalProduct.MatchedPreferences.ToList();
+                }
+            }
+            catch (HttpRequestException)
+            {
+                // Dejar la comprobación sin valor evita presentar un fallo de red como ausencia de alérgenos.
+            }
+            catch (TaskCanceledException)
+            {
+                // Dejar la comprobación sin valor evita presentar una cancelación como ausencia de alérgenos.
+            }
+        }
     }
 
     public async Task<ItemDespensaDto> CreateAsync(CreateItemDespensaDto input)
@@ -122,7 +187,37 @@ public class ItemDespensaAppService : ApplicationService, IItemDespensaAppServic
 
         await _itemRepository.InsertAsync(item, autoSave: true);
 
-        return MapItem(item, product.Nombre);
+        var response = MapItem(item, product.Nombre);
+        var externalProductCatalogClient = _serviceProvider.GetService<IExternalProductCatalogClient>();
+        var preferenceMatcher = _serviceProvider.GetService<ExternalProductPreferenceMatcher>();
+        if (!string.IsNullOrWhiteSpace(product.CodigoBarras)
+            && externalProductCatalogClient != null
+            && preferenceMatcher != null)
+        {
+            try
+            {
+                var externalProduct = await externalProductCatalogClient
+                    .GetByBarcodeAsync(product.CodigoBarras);
+                if (externalProduct != null)
+                {
+                    await preferenceMatcher.ApplyAsync(userId, externalProduct);
+                    response.PreferenceDataAvailable = externalProduct.PreferenceDataAvailable;
+                    response.MatchedPreferences = externalProduct.MatchedPreferences;
+                }
+            }
+            catch (HttpRequestException)
+            {
+                response.PreferenceDataAvailable = false;
+                response.MatchedPreferences = new List<string>();
+            }
+            catch (TaskCanceledException)
+            {
+                response.PreferenceDataAvailable = false;
+                response.MatchedPreferences = new List<string>();
+            }
+        }
+
+        return response;
     }
 
     public async Task<ItemDespensaDto> UpdateAsync(Guid id, UpdateItemDespensaDto input)
