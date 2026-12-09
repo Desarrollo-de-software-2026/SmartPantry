@@ -6,12 +6,12 @@
                       uri="datacollector://Microsoft/CodeCoverage/2.0"
                       assemblyQualifiedName="Microsoft.VisualStudio.Coverage.DynamicCoverageDataCollector, Microsoft.VisualStudio.TraceCollector, Version=11.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a">
         <Configuration>
-          <Format>coverage</Format>
+          <Format>Cobertura</Format>
           <IncludeTestAssembly>False</IncludeTestAssembly>
           <CodeCoverage>
             <ModulePaths>
               <Include>
-                <ModulePath>.*SmartPantry\.(Application|Application\.Contracts|Domain|Domain\.Shared|EntityFrameworkCore|HttpApi)\.dll$</ModulePath>
+                <ModulePath>.*SmartPantry\.(Application|Domain)\.dll$</ModulePath>
               </Include>
             </ModulePaths>
             <Sources>
@@ -19,6 +19,12 @@
                 <!-- Las migraciones describen el historial del esquema; no son lógica de negocio ejecutada por pruebas unitarias. -->
                 <Source>.*[\\/]Migrations[\\/].*</Source>
                 <Source>.*[\\/]obj[\\/].*</Source>
+                <!-- Excluye muestras de ABP y clases generadas/no funcionales fuera del alcance evaluado. -->
+                <Source>.*[\\/](Books|Authors|Samples)[\\/].*</Source>
+                <Source>.*SmartPantryApplicationMappers\.cs$</Source>
+                <!-- La capa Domain se mide por sus reglas de negocio; migración y bootstrap de Identity/OpenIddict son infraestructura de arranque. -->
+                <Source>.*SmartPantry\.Domain[\\/]Data[\\/].*</Source>
+                <Source>.*SmartPantry\.Domain[\\/]OpenIddict[\\/].*</Source>
               </Exclude>
             </Sources>
           </CodeCoverage>

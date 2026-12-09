@@ -109,7 +109,9 @@ public class ProductoAppService_Catalogo_Tests
         var preferencias = ServiceProvider.GetRequiredService<IPreferenciasAlimentariasAppService>();
         await WithUnitOfWorkAsync(() => preferencias.UpdateAsync(new PreferenciasAlimentariasDto
         {
-            Alergenos = new List<string> { "maní" }
+            Alergenos = new List<string> { "maní" },
+            AlertasVencimiento = true,
+            DiasAnticipacion = 7
         }));
 
         var consultaPorCodigo = new ExternalProductDto
@@ -119,7 +121,7 @@ public class ProductoAppService_Catalogo_Tests
             IngredientsText = "Avena y peanut",
             PreferenceDataAvailable = true
         };
-        _catalogo.GetByBarcodeAsync(consultaPorCodigo.Code).Returns(consultaPorCodigo);
+        _catalogo.GetByBarcodeAsync(consultaPorCodigo.Code).Returns(_ => Clone(consultaPorCodigo));
         var consultado = await WithUnitOfWorkAsync(() => Servicio.GetExternalAsync(
             new GetExternalProductInput { Barcode = consultaPorCodigo.Code }));
         consultado!.MatchedPreferences.ShouldContain("maní");
@@ -128,10 +130,12 @@ public class ProductoAppService_Catalogo_Tests
         {
             Code = "7790000000102",
             Name = "Galletitas",
+            IngredientsText = "Harina, maní y azúcar",
             AllergenTags = new List<string> { "en:peanuts" }
         };
         _catalogo.SearchAsync(Arg.Any<string>(), Arg.Any<int>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
-            .Returns(new PagedResultDto<ExternalProductDto>(1, new List<ExternalProductDto> { consultaTexto }));
+            .Returns(_ => new PagedResultDto<ExternalProductDto>(1,
+                new List<ExternalProductDto> { Clone(consultaTexto) }));
         var buscados = await WithUnitOfWorkAsync(() => Servicio.SearchExternalAsync(
             new SearchExternalProductsInput { Query = "galletitas", Page = 1, PageSize = 10 }));
         buscados.Items[0].MatchedPreferences.ShouldContain("maní");
@@ -140,11 +144,13 @@ public class ProductoAppService_Catalogo_Tests
         {
             Code = "7790000000103",
             Name = "Chocolate",
-            IngredientsText = "Cacao, peanut"
+            IngredientsText = "Cacao, peanut",
+            PreferenceDataAvailable = true
         };
-        _catalogo.GetByBarcodeAsync(productoParaGuardar.Code).Returns(productoParaGuardar);
+        _catalogo.GetByBarcodeAsync(productoParaGuardar.Code).Returns(_ => Clone(productoParaGuardar));
         var guardado = await WithUnitOfWorkAsync(() => Servicio.SaveExternalAsync(
             new GetExternalProductInput { Barcode = productoParaGuardar.Code }));
+        guardado.PreferenceDataAvailable.ShouldBe(true);
         guardado.MatchedPreferences.ShouldContain("maní");
 
         var pantryService = ServiceProvider.GetRequiredService<SmartPantry.Despensas.ItemDespensaAppService>();
@@ -152,6 +158,15 @@ public class ProductoAppService_Catalogo_Tests
         {
             IdProducto = guardado.Producto.Id
         }));
+        agregado.PreferenceDataAvailable.ShouldBe(true);
         agregado.MatchedPreferences!.ShouldContain("maní");
+        (await WithUnitOfWorkAsync(() => preferencias.GetAsync())).Alergenos.ShouldContain("maní");
     }
+
+    private static ExternalProductDto Clone(ExternalProductDto product) => new()
+    {
+        Code = product.Code,
+        Name = product.Name,
+        IngredientsText = product.IngredientsText
+    };
 }
