@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
 using Shouldly;
+using SmartPantry.Preferencias;
 using Volo.Abp;
 using Volo.Abp.Application.Dtos;
 using Xunit;
@@ -100,5 +101,57 @@ public class ProductoAppService_Catalogo_Tests
         primero.PreferenceDataAvailable.ShouldBeTrue();
         segundo.PreferenceDataAvailable.ShouldBeTrue();
         primero.MatchedPreferences.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Preferencias_persistidas_se_aplican_al_consultar_guardar_y_agregar_a_despensa()
+    {
+        var preferencias = ServiceProvider.GetRequiredService<IPreferenciasAlimentariasAppService>();
+        await WithUnitOfWorkAsync(() => preferencias.UpdateAsync(new PreferenciasAlimentariasDto
+        {
+            Alergenos = new List<string> { "maní" }
+        }));
+
+        var consultaPorCodigo = new ExternalProductDto
+        {
+            Code = "7790000000101",
+            Name = "Barra de cereal",
+            IngredientsText = "Avena y peanut",
+            PreferenceDataAvailable = true
+        };
+        _catalogo.GetByBarcodeAsync(consultaPorCodigo.Code).Returns(consultaPorCodigo);
+        var consultado = await WithUnitOfWorkAsync(() => Servicio.GetExternalAsync(
+            new GetExternalProductInput { Barcode = consultaPorCodigo.Code }));
+        consultado!.MatchedPreferences.ShouldContain("maní");
+
+        var consultaTexto = new ExternalProductDto
+        {
+            Code = "7790000000102",
+            Name = "Galletitas",
+            AllergenTags = new List<string> { "en:peanuts" }
+        };
+        _catalogo.SearchAsync(Arg.Any<string>(), Arg.Any<int>(), Arg.Any<int>(), Arg.Any<CancellationToken>())
+            .Returns(new PagedResultDto<ExternalProductDto>(1, new List<ExternalProductDto> { consultaTexto }));
+        var buscados = await WithUnitOfWorkAsync(() => Servicio.SearchExternalAsync(
+            new SearchExternalProductsInput { Query = "galletitas", Page = 1, PageSize = 10 }));
+        buscados.Items[0].MatchedPreferences.ShouldContain("maní");
+
+        var productoParaGuardar = new ExternalProductDto
+        {
+            Code = "7790000000103",
+            Name = "Chocolate",
+            IngredientsText = "Cacao, peanut"
+        };
+        _catalogo.GetByBarcodeAsync(productoParaGuardar.Code).Returns(productoParaGuardar);
+        var guardado = await WithUnitOfWorkAsync(() => Servicio.SaveExternalAsync(
+            new GetExternalProductInput { Barcode = productoParaGuardar.Code }));
+        guardado.MatchedPreferences.ShouldContain("maní");
+
+        var pantryService = ServiceProvider.GetRequiredService<SmartPantry.Despensas.ItemDespensaAppService>();
+        var agregado = await WithUnitOfWorkAsync(() => pantryService.CreateAsync(new()
+        {
+            IdProducto = guardado.Producto.Id
+        }));
+        agregado.MatchedPreferences!.ShouldContain("maní");
     }
 }

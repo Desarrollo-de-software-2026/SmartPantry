@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using System.Threading.Tasks;
+using System;
 using Volo.Abp.BackgroundWorkers;
 using Volo.Abp.Threading;
 using Volo.Abp.Uow;
@@ -21,10 +22,13 @@ public class VencimientoWorker : AsyncPeriodicBackgroundWorkerBase
     protected override async Task DoWorkAsync(
     PeriodicBackgroundWorkerContext workerContext)
     {
+        await RunOnceAsync(workerContext.ServiceProvider);
+    }
+
+    public async Task RunOnceAsync(IServiceProvider services)
+    {
         try
         {
-            var services = workerContext.ServiceProvider;
-
             var uowManager = services.GetRequiredService<IUnitOfWorkManager>();
             using var uow = uowManager.Begin();
 
