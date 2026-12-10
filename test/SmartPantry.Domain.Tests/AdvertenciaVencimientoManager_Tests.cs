@@ -6,7 +6,9 @@ using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 using SmartPantry.Despensa;
 using SmartPantry.Productos;
+using Volo.Abp.BackgroundWorkers;
 using Volo.Abp.Domain.Repositories;
+using Volo.Abp.Threading;
 using Volo.Abp.Uow;
 using Xunit;
 
@@ -126,6 +128,27 @@ public class AdvertenciaVencimientoManager_Tests : SmartPantryDomainTestBase<Sma
                 .GetListAsync(a => a.ItemDespensaId == itemId));
         advertencias.Count.ShouldBe(1);
     }
+
+    [Fact]
+    public async Task VencimientoWorker_Ejecutado_Dos_Veces_No_Duplica_Advertencias()
+    {
+        var itemId = await GuardarItemAsync(DateTime.Today.AddDays(2));
+
+        using var scope = ServiceProvider.CreateScope();
+        var worker = new ExposedVencimientoWorker(
+            scope.ServiceProvider.GetRequiredService<AbpAsyncTimer>(),
+            scope.ServiceProvider.GetRequiredService<IServiceScopeFactory>());
+        var context = new PeriodicBackgroundWorkerContext(scope.ServiceProvider);
+
+        await worker.RunOnceAsync(context);
+        await worker.RunOnceAsync(context);
+
+        var advertencias = await InUnitOfWorkAsync(services =>
+            services.GetRequiredService<IRepository<AdvertenciaVencimiento, Guid>>()
+                .GetListAsync(a => a.ItemDespensaId == itemId));
+        advertencias.Count.ShouldBe(1);
+        advertencias[0].EstaActiva.ShouldBeTrue();
+    }
     [Fact]
     public async Task Debe_Actualizar_Fecha_De_Advertencia_Aunque_Mantenga_La_Misma_Categoria()
     {
@@ -227,5 +250,12 @@ public class AdvertenciaVencimientoManager_Tests : SmartPantryDomainTestBase<Sma
         var result = await action(scope.ServiceProvider);
         await unitOfWork.CompleteAsync();
         return result;
+    }
+
+    private sealed class ExposedVencimientoWorker(
+        AbpAsyncTimer timer,
+        IServiceScopeFactory scopeFactory) : VencimientoWorker(timer, scopeFactory)
+    {
+        public Task RunOnceAsync(PeriodicBackgroundWorkerContext context) => DoWorkAsync(context);
     }
 }
